@@ -26,7 +26,9 @@ Define your rooftop installation in a JSON configuration file — terrace shape,
 
 ## Documentation
 
-- [Configuration guide](public/docs/configuration-guide.html) — interactive guide with diagrams and examples
+- [Configuration guide](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/configuration-guide.en.html)/[Guía de configuración](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/configuration-guide.es.html)
+- [Simulation guide](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/simulation-guide.en.html)/[Guía de simulación](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/simulation-guide.es.html)
+- [3D View guide](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/render-guide.en.html)/[Guía de la vista 3D](https://diegocastroviadero.com/solar-panel-shadow-simulator/docs/render-guide.es.html)
 - [Configuration reference](doc/functional/configuration-reference.md) — complete field reference
 - [Coordinate system](doc/technical/coordinate-system.md) — 3D coordinates, azimuth convention, panel indexing
 - [Solar production model](doc/technical/solar-production-model.md) — geometric model, POA irradiance, temperature correction, bypass diodes, string mismatch
