@@ -2,7 +2,7 @@
 
 A browser-based 3D tool for analysing shadow impact on rooftop photovoltaic installations and estimating annual energy production. No backend required — everything runs in the browser and can be deployed as a static site on GitHub Pages.
 
-**[→ Open the app](https://diegocastroviadero.com/projects/solar-simulator)**
+**[→ Open the app](https://diegocastroviadero.com/solar-panel-shadow-simulator/)**
 
 ---
 
