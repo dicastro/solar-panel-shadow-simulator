@@ -38,6 +38,11 @@ jobs:
         with:
           path: './dist'
 
+      # GitHub can take a while to list the artifact that was just uploaded, and the
+      # deployment fails if it is not listed yet: https://github.com/actions/deploy-pages/issues/451
+      - name: Wait for the artifact to be available
+        run: sleep 60
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

@@ -46,7 +46,7 @@ Weather data is fetched on the main thread before workers are spawned, so all wo
 
 ```
 GET https://archive-api.open-meteo.com/v1/archive
-?latitude=40.4168&longitude=-3.7038
+?latitude=40.42&longitude=-3.70
 &start_date=2024-01-01&end_date=2024-12-31
 &hourly=direct_normal_irradiance,diffuse_radiation,temperature_2m
 &timezone=UTC
