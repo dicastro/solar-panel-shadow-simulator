@@ -1,4 +1,5 @@
 import { LoadedSetupResult } from '../types/results';
+import { Grid } from '../types/geometry';
 
 export interface ReportDay {
   readonly month: number;
@@ -43,7 +44,7 @@ export interface GenerateReportOptions {
   readonly year: number;
   readonly intervalMinutes: number;
   readonly irradianceSource: string;
-  readonly density: number;
+  readonly density: Grid;
   readonly threshold: number;
   readonly latitude: number;
   readonly longitude: number;

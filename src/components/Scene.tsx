@@ -12,6 +12,7 @@ import { SolarPanelComponent } from './SolarPanelComponent';
 import { useAnnualSimulation } from '../hooks/useAnnualSimulation';
 import { useAppStore } from '../store/AppStore';
 import { PanelSetupFactory } from '../factory/PanelSetupFactory';
+import { SolarEngine } from '../engine/SolarEngine';
 
 interface SceneProps {
   site: Site;
@@ -19,7 +20,6 @@ interface SceneProps {
   sun: SunState;
   date: Date;
   showPoints: boolean;
-  renderDensity: number;
   renderThreshold: number;
   onProductionUpdate: (result: InstantProductionResult) => void;
 }
@@ -78,7 +78,7 @@ function RailingSupport({ data }: { data: RailingSupportRenderData }) {
  */
 export function Scene({
   site, activeSetup, sun, date, showPoints,
-  renderDensity, renderThreshold, onProductionUpdate,
+  renderThreshold, onProductionUpdate,
 }: SceneProps) {
   const { run, stop } = useAnnualSimulation();
 
@@ -199,7 +199,6 @@ export function Scene({
         site={site}
         activeSetup={activeSetup}
         sun={sun}
-        density={renderDensity}
         threshold={renderThreshold}
         onProductionUpdate={onProductionUpdate}
       >
@@ -223,6 +222,9 @@ export function Scene({
                   renderData={panel.renderData}
                   samplePoints={panel.samplePoints}
                   shadowMap={shadowMap}
+                  shadedZones={SolarEngine.computeShadedZones(
+                    panel.zones, panel.samplePoints, shadowMap, renderThreshold,
+                  )}
                 />
               </group>
             ))

@@ -81,9 +81,9 @@ export const TimeUtils = {
 
   /**
    * Generates every simulation time step for a given year at the specified
-   * interval. Each step carries a UTC Date plus the decomposed UTC month,
-   * day-of-month (0-based), and hour-of-day for direct use as accumulator
-   * bucket indices.
+   * interval. Each step carries the UTC Date of its midpoint, which represents
+   * the whole interval better than its start, plus the UTC month, day-of-month
+   * (0-based), and hour-of-day for direct use as accumulator bucket indices.
    *
    * All timestamps are UTC so that the simulation is independent of the
    * browser's local timezone and produces consistent results across environments.
@@ -96,7 +96,7 @@ export const TimeUtils = {
     for (let ms = start; ms < end; ms += msPerStep) {
       const d = new Date(ms);
       yield {
-        date: d,
+        date: new Date(ms + msPerStep / 2),
         month: d.getUTCMonth(),
         day: d.getUTCDate() - 1,
         hour: d.getUTCHours(),

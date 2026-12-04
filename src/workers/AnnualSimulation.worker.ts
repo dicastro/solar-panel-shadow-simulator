@@ -1,7 +1,7 @@
 /**
  * Annual simulation worker.
  *
- * Receives a 'run' message with serialised BVH geometry, panel data, and an
+ * Receives a 'run' message with serialised geometry, panel data, and an
  * optional weather data payload. Steps through every N-minute interval of a
  * full year, casts shadow rays at each step, and returns a SimulationSetupResult
  * for one setup. Progress updates are emitted every PROGRESS_INTERVAL steps.
@@ -20,32 +20,35 @@ import {
   SimulationPanelData,
   WorkerDiagnostics,
 } from '../types/simulation';
-import { SolarEngine, StringPanelEntry } from '../engine/SolarEngine';
+import { SolarEngine } from '../engine/SolarEngine';
+import { PanelIrradiance, StringEngine, StringPanel } from '../engine/StringEngine';
 import { ThreeUtils } from '../utils/ThreeUtils';
 import { TimeUtils } from '../utils/TimeUtils';
 import { AnnualSimulationEngine } from '../engine/AnnualSimulationEngine';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const PROGRESS_INTERVAL = 100;
 const STC_IRRADIANCE = 1000;
 const STC_TEMPERATURE = 25;
+/** Hits closer than this (m) belong to the panel the ray starts from. */
+const MIN_HIT_DISTANCE = 0.01;
 
 const _sunDir = new THREE.Vector3();
 const _rayOrigin = new THREE.Vector3();
 
 const computeShadedZones = (
   panel: SimulationPanelData,
-  meshes: THREE.Mesh[],
+  obstacles: THREE.Mesh,
   raycaster: THREE.Raycaster,
   threshold: number,
 ): boolean[] => {
-  const shadedCountByZone = new Array<number>(panel.zones).fill(0);
+  const shadedCountByZone = new Array<number>(PanelZoneUtils.count(panel.zones)).fill(0);
   for (const sp of panel.samplePoints) {
     _rayOrigin.set(sp.x, sp.y, sp.z);
     raycaster.ray.origin.copy(_rayOrigin);
-    const hits = raycaster.intersectObjects(meshes, false);
-    if (hits.some(h => h.distance > 0.01)) {
+    if (raycaster.intersectObject(obstacles, false).length > 0) {
       shadedCountByZone[sp.zoneIndex]++;
     }
   }
@@ -57,29 +60,36 @@ const utcHourOfYear = (date: Date, year: number): number => {
   return Math.floor((date.getTime() - yearStart) / 3_600_000);
 };
 
-const skyViewFactor = (tiltRad: number): number => (1 + Math.cos(tiltRad)) / 2;
-const groundViewFactor = (tiltRad: number): number => (1 - Math.cos(tiltRad)) / 2;
+const skyViewFactor = (cosTilt: number): number => (1 + cosTilt) / 2;
+const groundViewFactor = (cosTilt: number): number => (1 - cosTilt) / 2;
 
-const computePOA = (
+/**
+ * Light reaching the panel plane. Without weather data the sky is assumed to be
+ * clear, with a constant direct irradiance and no diffuse light.
+ */
+const computeIrradiance = (
   incidenceFactor: number,
   hourIdx: number,
-  tiltRad: number,
+  cosTilt: number,
   sunAltitude: number,
   weatherData: WorkerSimulationPayload['weatherData'],
   groundAlbedo: number,
-): number => {
-  if (!weatherData) return STC_IRRADIANCE;
+): PanelIrradiance => {
+  if (!weatherData) return { direct: incidenceFactor, diffuse: 0 };
 
   const dni = hourIdx >= 0 && hourIdx < weatherData.dni.length ? weatherData.dni[hourIdx] : 0;
   const dhi = hourIdx >= 0 && hourIdx < weatherData.dhi.length ? weatherData.dhi[hourIdx] : 0;
   const cosZenith = Math.sin(sunAltitude);
   const ghi = dni * Math.max(0, cosZenith) + dhi;
 
-  return Math.max(0,
-    dni * incidenceFactor +
-    dhi * skyViewFactor(tiltRad) +
-    ghi * groundAlbedo * groundViewFactor(tiltRad),
-  );
+  const diffuse =
+    dhi * skyViewFactor(cosTilt) +
+    ghi * groundAlbedo * groundViewFactor(cosTilt);
+
+  return {
+    direct: (dni * incidenceFactor) / STC_IRRADIANCE,
+    diffuse: diffuse / STC_IRRADIANCE,
+  };
 };
 
 const computeTemperatureFactor = (
@@ -102,11 +112,12 @@ const runSimulation = (payload: WorkerSimulationPayload) => {
     setupId, setupLabel, year, intervalMinutes,
     latitude, longitude, threshold,
     meshes: serializedMeshes, panels,
-    panelInclinationRad, systemLoss, weatherData,
+    systemLoss, inverter, weatherData,
   } = payload;
 
-  const meshObjects = ThreeUtils.reconstructMeshes(serializedMeshes);
+  const obstacles = ThreeUtils.mergeMeshes(serializedMeshes);
   const raycaster = new THREE.Raycaster();
+  raycaster.near = MIN_HIT_DISTANCE;
   raycaster.firstHitOnly = true;
 
   const accumulators = AnnualSimulationEngine.initAccumulators(panels);
@@ -114,7 +125,7 @@ const runSimulation = (payload: WorkerSimulationPayload) => {
   const stepTotal = TimeUtils.totalTimeSteps(year, intervalMinutes);
   let completedSteps = 0;
 
-  const systemLossFactor = systemLoss.inverterEfficiency * (1 - systemLoss.wiringLoss);
+  const systemLossFactor = inverter.efficiency * (1 - systemLoss.wiringLoss);
 
   for (const { date, month, day, hour } of TimeUtils.timeSteps(year, intervalMinutes)) {
     const sun = SolarEngine.calculateSunState(date, latitude, longitude);
@@ -123,30 +134,34 @@ const runSimulation = (payload: WorkerSimulationPayload) => {
       _sunDir.set(sun.direction.x, sun.direction.y, sun.direction.z);
       raycaster.ray.direction.copy(_sunDir);
 
-      const hourIdx = utcHourOfYear(date, year);
-      const stringGroups = new Map<string, StringPanelEntry[]>();
+      // Open-Meteo labels each hourly average with the end of its hour.
+      const hourIdx = utcHourOfYear(date, year) + 1;
+      const stringPanels: StringPanel[] = [];
       const shadedZonesByPanel: boolean[][] = [];
 
       panels.forEach((panel, idx) => {
         const incidenceFactor = SolarEngine.calculateIncidenceFactor(sun.direction, panel.worldNormal);
-        const poa = computePOA(
-          incidenceFactor, hourIdx, panelInclinationRad,
+        const irradiance = computeIrradiance(
+          incidenceFactor, hourIdx, panel.worldNormal.y,
           sun.altitude, weatherData, systemLoss.groundAlbedo,
         );
+        const poa = (irradiance.direct + irradiance.diffuse) * STC_IRRADIANCE;
         const temperatureFactor = computeTemperatureFactor(
           poa, hourIdx, panel.temperatureCoefficient, panel.noct, weatherData,
         );
-        const basePower = (panel.peakPower / 1000) * (poa / STC_IRRADIANCE) * temperatureFactor;
-        const shadedZones = computeShadedZones(panel, meshObjects, raycaster, threshold);
-        const power = SolarEngine.calculatePanelOutput(basePower, shadedZones, panel.hasOptimizer);
+        const shadedZones = computeShadedZones(panel, obstacles, raycaster, threshold);
 
-        const group = stringGroups.get(panel.string) ?? [];
-        group.push({ panelIdx: idx, basePower, power, hasOptimizer: panel.hasOptimizer });
-        stringGroups.set(panel.string, group);
+        stringPanels.push({
+          string: panel.string,
+          hasOptimizer: panel.hasOptimizer,
+          diodeGroups: StringEngine.toDiodeGroups(
+            panel, irradiance, shadedZones, temperatureFactor,
+          ),
+        });
         shadedZonesByPanel[idx] = shadedZones;
       });
 
-      const stepPowers = SolarEngine.applyStringMismatch(stringGroups, panels.length);
+      const stepPowers = StringEngine.calculatePanelPowers(stringPanels, inverter);
 
       panels.forEach((_, idx) => {
         const effectivePower = stepPowers[idx] * systemLossFactor;
@@ -173,7 +188,7 @@ const runSimulation = (payload: WorkerSimulationPayload) => {
     AnnualSimulationEngine.finalizePanel(panel, accumulators[idx]),
   );
 
-  meshObjects.forEach(m => m.geometry.dispose());
+  obstacles.geometry.dispose();
 
   return AnnualSimulationEngine.buildSetupResult(setupId, setupLabel, finalPanels);
 };

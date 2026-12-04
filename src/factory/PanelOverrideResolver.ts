@@ -2,9 +2,10 @@ import {
   PanelDefinition,
   PanelArrayConfiguration,
   PanelArraySettings,
-  ZonesDisposition,
+  PanelSetupConfiguration,
   PanelOrientation,
 } from '../types/config';
+import { Grid } from '../types/geometry';
 
 /**
  * The fully resolved configuration for a single panel, after applying
@@ -17,8 +18,8 @@ export interface ResolvedPanelConfig {
   readonly width: number;
   readonly height: number;
   readonly peakPower: number;
-  readonly zones: number;
-  readonly zonesDisposition: ZonesDisposition;
+  readonly zones: Grid;
+  readonly maxPowerVoltage: number;
   readonly orientation: PanelOrientation;
   readonly spacing: [number, number];
   readonly temperatureCoefficient: number | undefined;
@@ -54,8 +55,7 @@ export const PanelOverrideResolver = {
     height: arrayConfig.height ?? panelDefaults.height,
     peakPower: arrayConfig.peakPower ?? panelDefaults.peakPower,
     zones: arrayConfig.zones ?? panelDefaults.zones,
-    zonesDisposition:
-      arrayConfig.zonesDisposition ?? panelDefaults.zonesDisposition,
+    maxPowerVoltage: arrayConfig.maxPowerVoltage ?? panelDefaults.maxPowerVoltage,
     orientation: arrayConfig.orientation ?? DEFAULT_ORIENTATION,
     spacing: arrayConfig.spacing ?? DEFAULT_SPACING,
     temperatureCoefficient:
@@ -63,4 +63,19 @@ export const PanelOverrideResolver = {
       panelDefaults.temperatureCoefficient,
     noct: arrayConfig.noct ?? panelDefaults.noct,
   }),
+
+  /** Resolves every panel of a setup without building its geometry. */
+  resolveSetup: (setupConfig: PanelSetupConfiguration): ResolvedPanelConfig[] =>
+    setupConfig.arrays.flatMap((arrayConfig, arrayIndex) =>
+      Array.from({ length: arrayConfig.rows * arrayConfig.columns }, (_, i) => {
+        const row = Math.floor(i / arrayConfig.columns);
+        const col = i % arrayConfig.columns;
+        const panelOverride = setupConfig.arraysSettings?.find(
+          o => o.array === arrayIndex && o.row === row && o.col === col,
+        );
+        return PanelOverrideResolver.resolve(
+          setupConfig.panelDefaults, arrayConfig, panelOverride,
+        );
+      }),
+    ),
 };

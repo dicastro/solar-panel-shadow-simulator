@@ -1,1 +1,0 @@
-* Representación más fiel de los setups en los heatmaps, ahora mismo no se refleja el azimuth de los arrays, siempre se muestran en vertical

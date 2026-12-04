@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SerializedMesh } from '../types/simulation';
 
 /**
@@ -15,27 +16,25 @@ export interface SerializedMeshWithTransferables {
   readonly transferables: ArrayBuffer[];
 }
 
+const toWorldGeometry = (sm: SerializedMesh): THREE.BufferGeometry => {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(sm.positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(sm.indices, 1));
+  return geometry.applyMatrix4(new THREE.Matrix4().fromArray(sm.worldMatrix));
+};
+
 export const ThreeUtils = {
   /**
    * Serialises a single shadow-casting Three.js mesh into plain typed arrays
    * that can be transferred to a worker.
    *
    * Each call produces independent copies of the geometry data (positions,
-   * indices, BVH, world matrix). This is intentional: typed array buffers are
+   * indices, world matrix). This is intentional: typed array buffers are
    * detached after a zero-copy `postMessage` transfer, so every worker must
    * receive its own copy.
-   *
-   * Returns `null` when the mesh has `castShadow` set but no BVH computed yet.
-   * Callers should skip such meshes and log a warning.
    */
-  serializeMesh: (obj: THREE.Mesh): SerializedMeshWithTransferables | null => {
+  serializeMesh: (obj: THREE.Mesh): SerializedMeshWithTransferables => {
     const geo = obj.geometry as THREE.BufferGeometry;
-    const bvh = geo.boundsTree as MeshBVH | undefined;
-
-    if (!bvh) {
-      console.warn('ThreeUtils.serializeMesh: mesh has castShadow but no boundsTree — skipping', obj);
-      return null;
-    }
 
     const positions = (geo.attributes.position.array as Float32Array).slice();
     const rawIndex = geo.index?.array;
@@ -43,56 +42,27 @@ export const ThreeUtils = {
       ? new Uint32Array(rawIndex)
       : Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
 
-    const serializedBvh = MeshBVH.serialize(bvh);
-
     obj.updateWorldMatrix(true, false);
     const worldMatrix = new Float32Array(obj.matrixWorld.elements);
 
-    const transferables: ArrayBuffer[] = [
-      positions.buffer,
-      indices.buffer,
-      worldMatrix.buffer,
-    ];
-
-    const bvhData = serializedBvh as unknown as Record<string, unknown>;
-    Object.values(bvhData).forEach(v => {
-      if (ArrayBuffer.isView(v)) transferables.push(v.buffer as ArrayBuffer);
-      else if (v instanceof ArrayBuffer) transferables.push(v);
-    });
-
     return {
-      mesh: { positions, indices, serializedBvh, worldMatrix },
-      transferables,
+      mesh: { positions, indices, worldMatrix },
+      transferables: [
+        positions.buffer,
+        indices.buffer,
+        worldMatrix.buffer,
+      ],
     };
   },
 
   /**
-   * Reconstructs a single Three.js Mesh from its serialised form.
-   *
-   * The resulting mesh has `matrixAutoUpdate` disabled and its `matrix` /
-   * `matrixWorld` pre-set from the transferred world matrix, exactly as the
-   * original mesh had it in the main-thread scene. The BVH is deserialised
-   * onto the geometry so that `acceleratedRaycast` (which must be patched onto
-   * `THREE.Mesh.prototype.raycast` before calling this) uses it automatically.
+   * Joins serialised meshes into a single mesh in world space, with one BVH for
+   * all of them. A ray is then tested once instead of once per mesh, which is
+   * many times faster in scenes with many small objects such as balusters.
    */
-  reconstructMesh: (sm: SerializedMesh): THREE.Mesh => {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(sm.positions, 3));
-    geometry.setIndex(new THREE.BufferAttribute(sm.indices, 1));
-    geometry.boundsTree = MeshBVH.deserialize(sm.serializedBvh, geometry);
-
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-    mesh.matrixAutoUpdate = false;
-    mesh.matrix.fromArray(Array.from(sm.worldMatrix));
-    mesh.matrixWorld.copy(mesh.matrix);
-
-    return mesh;
+  mergeMeshes: (serializedMeshes: SerializedMesh[]): THREE.Mesh => {
+    const geometry = mergeGeometries(serializedMeshes.map(toWorldGeometry));
+    geometry.boundsTree = new MeshBVH(geometry);
+    return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
   },
-
-  /**
-   * Reconstructs an array of Three.js meshes from their serialised forms.
-   * Delegates each item to `reconstructMesh`.
-   */
-  reconstructMeshes: (serializedMeshes: SerializedMesh[]): THREE.Mesh[] =>
-    serializedMeshes.map(ThreeUtils.reconstructMesh),
-}
+};

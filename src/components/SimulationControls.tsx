@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useAppStore, availableSimulationYears, availableIntervals, SimulationInterval } from '../store/AppStore';
 import { IrradianceSource } from '../types/simulation';
 import { AnnualSimulationProgress } from './AnnualSimulationProgress';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
+import { PointGridInput } from './PointGridInput';
 
 function SimulationGuideLink() {
   const { t, i18n } = useTranslation();
@@ -38,10 +40,10 @@ export function SimulationControls() {
   const startSimulation = useAppStore(s => s.startSimulation);
   const stopSimulation = useAppStore(s => s.stopSimulation);
 
-  const maxPointsPerZone = simulationDensity * simulationDensity;
+  const maxPointsPerZone = simulationDensity.columns * simulationDensity.rows;
   const allPanels = activeSetup?.panelArrays.flatMap(pa => pa.panels) ?? [];
-  const totalZones = allPanels.reduce((sum, p) => sum + p.zones, 0);
-  const totalSamplePoints = totalZones * simulationDensity * simulationDensity;
+  const totalZones = allPanels.reduce((sum, p) => sum + PanelZoneUtils.count(p.zones), 0);
+  const totalSamplePoints = totalZones * maxPointsPerZone;
   const timeSteps = Math.floor((365 * 24 * 60) / simulationInterval);
   const totalRays = totalSamplePoints * timeSteps;
 
@@ -105,12 +107,9 @@ export function SimulationControls() {
 
       <div className="control-row">
         <label>{t('simulationControls.pointsPerZone')}:</label>
-        <input
-          type="number"
+        <PointGridInput
           value={simulationDensity}
-          min={2}
-          max={16}
-          onChange={e => setSimulationDensity(Number(e.target.value))}
+          onChange={setSimulationDensity}
           disabled={isRunning}
         />
       </div>

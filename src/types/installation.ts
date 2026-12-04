@@ -1,10 +1,11 @@
 import { Euler3, PointXZ, Vector3 } from './geometry';
 import {
   LocationConfiguration,
+  MpptStrategy,
   PanelOrientation,
   RailingShape,
-  ZonesDisposition,
 } from './config';
+import { Grid } from './geometry';
 
 export interface WallIntersectionRenderData {
   readonly boxArgs: [number, number, number];
@@ -67,6 +68,7 @@ export type RailingSupportRenderData =
 
 export interface ZoneRenderData {
   readonly zoneIndex: number;
+  readonly label: string;
   readonly posX: number;
   readonly posZ: number;
   readonly width: number;
@@ -135,8 +137,8 @@ export interface SolarPanel {
   readonly hasOptimizer: boolean;
   readonly string: string;
   readonly peakPower: number;
-  readonly zones: number;
-  readonly zonesDisposition: ZonesDisposition;
+  readonly zones: Grid;
+  readonly maxPowerVoltage: number;
   readonly orientation: PanelOrientation;
   readonly worldPosition: Vector3;
   readonly worldRotation: Euler3;
@@ -193,16 +195,24 @@ export interface Site {
   readonly wallIntersections: readonly WallIntersection[];
   /** Ground albedo (0–1). Fraction of GHI reflected toward the panels. */
   readonly groundAlbedo: number;
-  /** Inverter efficiency (0–1). Applied as a multiplier to DC output. */
-  readonly inverterEfficiency: number;
+  readonly inverter: Inverter;
   /** Wiring loss fraction (0–1). Applied as an additional loss after inverter efficiency. */
   readonly wiringLoss: number;
   /** CSS hex colour of the terrace floor surface. */
   readonly floorColor: string;
 }
 
+export interface Inverter {
+  /** DC/AC efficiency (0–1). */
+  readonly efficiency: number;
+  readonly mppt: MpptStrategy;
+  /** Minimum and maximum string voltage (V) the MPPT can work with. */
+  readonly mpptVoltageRange: readonly [number, number];
+}
+
 export interface PanelSetup {
   readonly id: string;
   readonly label: string;
+  readonly inverter: Inverter;
   readonly panelArrays: readonly SolarPanelArray[];
 }

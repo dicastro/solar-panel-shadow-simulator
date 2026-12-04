@@ -1,3 +1,9 @@
+/** Number of divisions of a rectangle in each direction. */
+export interface Grid {
+  readonly columns: number;
+  readonly rows: number;
+}
+
 export interface PointXZ {
   readonly x: number;
   readonly z: number;

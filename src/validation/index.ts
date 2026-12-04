@@ -3,11 +3,13 @@ import { FunctionalValidationIssue } from './FunctionalValidator';
 import { AngleValidator } from './AngleValidator';
 import { RailingSupportCountValidator } from './RailingSupportCountValidator';
 import { StringCountValidator } from './StringCountValidator';
+import { StringVoltageValidator } from './StringVoltageValidator';
 
 const validators = [
   new AngleValidator(),
   new RailingSupportCountValidator(),
   new StringCountValidator(),
+  new StringVoltageValidator(),
 ];
 
 export const runAllValidators = (config: Config): FunctionalValidationIssue[] => {

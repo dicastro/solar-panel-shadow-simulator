@@ -1,6 +1,6 @@
 # Configuration Reference
 
-Complete reference for every field in `config.json`. For a guided introduction with diagrams and examples, see the [Configuration Guide](../../public/docs/configuration-guide.html) served by the application.
+Complete reference for every field in `config.json`. For a guided introduction with diagrams and examples, see the Configuration Guide ([English](../../public/docs/configuration-guide.en.html), [Spanish](../../public/docs/configuration-guide.es.html)) served by the application. The Concepts Guide ([English](../../public/docs/concepts-guide.en.html), [Spanish](../../public/docs/concepts-guide.es.html)) explains zones, bypass diodes, strings, MPPT and optimizers.
 
 ## Top-level structure
 
@@ -23,7 +23,7 @@ Complete reference for every field in `config.json`. For a guided introduction w
 | `railingDefaults` | object | ✓ | — | Default railing style for all walls |
 | `wallsSettings` | object[] | — | `[]` | Per-wall overrides |
 | `groundAlbedo` | number 0–1 | — | 0.20 | Fraction of GHI reflected toward panels |
-| `inverterEfficiency` | number 0–1 | — | 0.97 | DC/AC inverter efficiency |
+| `inverter` | object | — | see below | Inverter properties, shared by all setups |
 | `wiringLoss` | number 0–1 | — | 0.02 | DC wiring loss fraction |
 | `floorColor` | string (CSS hex) | — | `'#cccccc'` | Colour of the terrace floor in the 3D view. Must be a 6-digit hex colour (e.g. `#b45d16` for terracotta). Has no effect on calculations. |
 
@@ -33,6 +33,16 @@ Complete reference for every field in `config.json`. For a guided introduction w
 |---|---|---|---|
 | `latitude` | number | −90 to 90 | Decimal degrees. North = positive |
 | `longitude` | number | −180 to 180 | Decimal degrees. East = positive |
+
+## `site.inverter`
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `efficiency` | number 0–1 | — | 0.97 | DC/AC conversion efficiency |
+| `mppt` | `optimistic` | — | `optimistic` | How the inverter chooses the working point of a partially shaded string. `optimistic` always finds the best one |
+| `mpptVoltageRange` | `[number,number]` (V) | — | no limits | Minimum and maximum voltage of an MPPT input, from the inverter datasheet. Below the minimum the string produces nothing. Above the maximum it produces less |
+
+Each string is assumed to have its own MPPT input. The application shows a warning when the voltage of an unshaded string is outside the range.
 
 ## `site.wallDefaults`
 
@@ -108,10 +118,9 @@ All fields are optional. Present fields override the corresponding `railingDefau
 |---|---|---|---|
 | `label` | string | ✓ | Display name shown in the UI and in PDF reports |
 | `panelDefaults` | PanelDefinition | ✓ | Default panel properties for all arrays in this setup |
+| `inverter` | object | — | Overrides individual fields of `site.inverter` for this setup |
 | `arrays` | PanelArrayConfiguration[] | ✓ | One or more panel arrays |
 | `arraysSettings` | PanelArraySettings[] | — | Per-panel overrides |
-| `temperatureCoefficient` | number (/°C) | — | Setup-level override for all panels' temperature coefficient |
-| `noct` | number (°C) | — | Setup-level override for all panels' NOCT |
 
 ## `setups[].panelDefaults` (PanelDefinition)
 
@@ -120,12 +129,23 @@ All fields are optional. Present fields override the corresponding `railingDefau
 | `width` | number (m) | ✓ | — | Panel width per datasheet |
 | `height` | number (m) | ✓ | — | Panel height per datasheet |
 | `peakPower` | number (Wp) | ✓ | — | Peak power at STC |
-| `zones` | integer ≥ 1 | ✓ | — | Number of bypass-diode zones |
-| `zonesDisposition` | `horizontal`/`vertical` | ✓ | — | How zones split the panel face |
+| `zones` | object | ✓ | — | Electrical zones of the panel, as `{ "columns": 3, "rows": 2 }`. See [Zones](#zones) |
+| `maxPowerVoltage` | number (V) | ✓ | — | Voltage at maximum power (Vmp) per datasheet |
 | `hasOptimizer` | boolean | ✓ | — | DC power optimizer fitted |
-| `string` | string | ✓ | — | String identifier (e.g. `"S1"`). All panels sharing the same identifier are subject to the series current constraint. Each distinct string within a setup is rendered with a unique colour border in the 3D view, heat maps, and PDF reports (up to 10 colours; beyond that colours repeat). |
+| `string` | string | ✓ | — | String identifier (e.g. `"S1"`). Panels sharing the same identifier are connected in series and, unless they have an optimizer, work at the same current. Each distinct string within a setup is rendered with a unique colour border in the 3D view, heat maps, and PDF reports (up to 10 colours; beyond that colours repeat). |
 | `temperatureCoefficient` | number (/°C) | — | −0.004 | Pmax temperature coefficient from datasheet |
 | `noct` | number (°C) | — | 45 | Nominal Operating Cell Temperature from datasheet |
+
+### Zones
+
+Zones are defined with the panel upright, and rotate with it when the array is in landscape.
+
+| Field | Type | Description |
+|---|---|---|
+| `columns` | integer ≥ 1 | Number of bypass diodes, usually 3. Each column of cells has its own |
+| `rows` | integer ≥ 1 | Parts of each column wired in parallel. 1 in full-cell panels, 2 in half-cut panels |
+
+Zones are identified by a letter (column) and a number (row): `A1`, `A2`, `B1`...
 
 ## `setups[].arrays[]` (PanelArrayConfiguration)
 
@@ -142,8 +162,8 @@ All fields are optional. Present fields override the corresponding `railingDefau
 | `width` | number (m) | — | from panelDefaults | Override panel width |
 | `height` | number (m) | — | from panelDefaults | Override panel height |
 | `peakPower` | number (Wp) | — | from panelDefaults | Override peak power |
-| `zones` | integer ≥ 1 | — | from panelDefaults | Override zone count |
-| `zonesDisposition` | `horizontal`/`vertical` | — | from panelDefaults | Override zone layout |
+| `zones` | object | — | from panelDefaults | Override the zones |
+| `maxPowerVoltage` | number (V) | — | from panelDefaults | Override the voltage at maximum power |
 | `hasOptimizer` | boolean | — | from panelDefaults | Override optimizer flag |
 | `string` | string | — | from panelDefaults | Override string assignment |
 | `temperatureCoefficient` | number (/°C) | — | from panelDefaults | Override temperature coefficient |

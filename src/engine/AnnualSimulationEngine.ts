@@ -1,4 +1,6 @@
 import { PanelAnnualData, SimulationSetupResult, SimulationRunResult, SimulationPanelData, IrradianceSource } from '../types/simulation';
+import { Grid } from '../types/geometry';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
 
 export interface PanelAccumulator {
   energyKwh: number[][][];
@@ -21,7 +23,7 @@ export const AnnualSimulationEngine = {
   }),
 
   initAccumulators: (panels: SimulationPanelData[]): PanelAccumulator[] =>
-    panels.map(p => AnnualSimulationEngine.initAccumulator(p.zones)),
+    panels.map(p => AnnualSimulationEngine.initAccumulator(PanelZoneUtils.count(p.zones))),
 
   accumulateStep: (
     acc: PanelAccumulator,
@@ -48,7 +50,8 @@ export const AnnualSimulationEngine = {
   ): PanelAnnualData => {
     const shadeFraction: number[][][] = Array.from({ length: 12 }, () =>
       Array.from({ length: 31 }, () => new Array<number>(24).fill(0)));
-    const zoneShadeFraction: number[][][][] = Array.from({ length: panel.zones }, () =>
+    const zoneCount = PanelZoneUtils.count(panel.zones);
+    const zoneShadeFraction: number[][][][] = Array.from({ length: zoneCount }, () =>
       Array.from({ length: 12 }, () =>
         Array.from({ length: 31 }, () => new Array<number>(24).fill(0))));
 
@@ -58,7 +61,7 @@ export const AnnualSimulationEngine = {
           const count = acc.stepCountByBucket[m][d][h];
           if (count > 0) {
             shadeFraction[m][d][h] = acc.shadedStepsByBucket[m][d][h] / count;
-            for (let z = 0; z < panel.zones; z++) {
+            for (let z = 0; z < zoneCount; z++) {
               zoneShadeFraction[z][m][d][h] =
                 acc.shadedZoneStepsByBucket[z][m][d][h] / count;
             }
@@ -79,7 +82,6 @@ export const AnnualSimulationEngine = {
       actualWidth: panel.actualWidth,
       actualHeight: panel.actualHeight,
       zones: panel.zones,
-      zonesDisposition: panel.zonesDisposition,
       string: panel.string,
       stringColorIndex: panel.stringColorIndex,
       arrayConfigPosition: panel.arrayConfigPosition,
@@ -117,7 +119,7 @@ export const AnnualSimulationEngine = {
     year: number,
     intervalMinutes: number,
     irradianceSource: IrradianceSource,
-    density: number,
+    density: Grid,
     threshold: number,
     setups: SimulationSetupResult[],
   ): SimulationRunResult => ({

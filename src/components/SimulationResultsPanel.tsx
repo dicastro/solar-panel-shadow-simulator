@@ -15,6 +15,7 @@ import iconResetWidth from '../assets/icons/panel-reset-width.svg';
 import iconExpand from '../assets/icons/panel-expand.svg';
 import iconCollapse from '../assets/icons/panel-collapse.svg';
 import iconMinimise from '../assets/icons/panel-minimise.svg';
+import { Grid } from '../types/geometry';
 
 const RESULTS_PANEL_DEFAULT_WIDTH = 420;
 const RESULTS_PANEL_MIN_WIDTH = 280;
@@ -26,21 +27,21 @@ const formatComputedAt = (ts: number): string =>
   });
 
 const buildGroupLabel = (
-  g: { year: number; intervalMinutes: number; irradianceSource: string; density: number; threshold: number },
+  g: { year: number; intervalMinutes: number; irradianceSource: string; density: Grid; threshold: number },
   t: TFunction,
 ): string =>
   t('simulationResultsPanel.groupLabel', {
     year: g.year,
     interval: g.intervalMinutes,
     irradiance: t(`simulationResultsPanel.irradiance_${g.irradianceSource}` as any),
-    samplingCode: `${g.density * g.density}p${g.threshold}t`,
+    samplingCode: `${g.density.columns}x${g.density.rows}p${g.threshold}t`,
   });
 
 const buildSimulationCode = (
-  g: { year: number; intervalMinutes: number; irradianceSource: string; density: number; threshold: number },
+  g: { year: number; intervalMinutes: number; irradianceSource: string; density: Grid; threshold: number },
 ): string => {
   const src = g.irradianceSource === 'open-meteo' ? 'openmeteo' : g.irradianceSource;
-  return `${g.year}-${g.intervalMinutes}m-${src}-${g.density * g.density}p${g.threshold}t`;
+  return `${g.year}-${g.intervalMinutes}m-${src}-${g.density.columns}x${g.density.rows}p${g.threshold}t`;
 };
 
 const buildPdfLabels = (t: TFunction): PdfLabels => ({
@@ -274,7 +275,7 @@ export function SimulationResultsPanel() {
                   <div className="results-panel__param-row">
                     <span className="results-panel__param-key">{t('simulationResultsPanel.paramDensity')}</span>
                     <span className="results-panel__param-value">
-                      {selectedGroup.density}×{selectedGroup.density} ({selectedGroup.density * selectedGroup.density} pts/zone)
+                      {selectedGroup.density.columns}×{selectedGroup.density.rows} ({selectedGroup.density.columns * selectedGroup.density.rows} pts/zone)
                     </span>
                   </div>
                   <div className="results-panel__param-row">

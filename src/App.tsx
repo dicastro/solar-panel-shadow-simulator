@@ -18,6 +18,7 @@ import { SettingsSidebarButton } from './components/SettingsSidebarButton';
 import { Scene } from './components/Scene';
 import { checkOpfsAvailability, ConfigStorage } from './utils/ConfigStorage';
 import { DEFAULT_CONFIG } from './config/defaultConfig';
+import { validateConfig } from './utils/ConfigValidator';
 
 /**
  * Full-screen loading overlay shown during initialisation and before page
@@ -86,7 +87,6 @@ export default function App() {
   const date = useAppStore(s => s.date);
   const isPlaying = useAppStore(s => s.isPlaying);
   const showPoints = useAppStore(s => s.showPoints);
-  const renderDensity = useAppStore(s => s.renderDensity);
   const renderThreshold = useAppStore(s => s.renderThreshold);
   const isSidebarOpen = useAppStore(s => s.isSidebarOpen);
   const setInstantProductionResult = useAppStore(s => s.setInstantProductionResult);
@@ -108,8 +108,13 @@ export default function App() {
       }
 
       const saved = await ConfigStorage.load();
-      if (saved) {
+      if (saved && validateConfig(saved).valid) {
         loadConfig(saved);
+      } else if (saved) {
+        // Saved with an unsupported format. It is kept in storage until the user
+        // saves another one.
+        loadConfig(DEFAULT_CONFIG);
+        openSidebar();
       } else {
         // First launch: apply the built-in default, persist it, and open the
         // settings sidebar so the user is guided to configure their installation.
@@ -187,7 +192,6 @@ export default function App() {
               sun={sun}
               date={date.toDate()}
               showPoints={showPoints}
-              renderDensity={renderDensity}
               renderThreshold={renderThreshold}
               onProductionUpdate={setInstantProductionResult}
             />

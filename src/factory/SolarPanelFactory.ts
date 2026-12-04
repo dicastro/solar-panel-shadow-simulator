@@ -2,6 +2,7 @@ import { SolarPanel } from '../types/installation';
 import { SamplePointFactory, computeZoneLayouts } from './SamplePointFactory';
 import { ResolvedPanelConfig } from './PanelOverrideResolver';
 import { StringColourAllocator } from './StringColourAllocator';
+import { Grid } from '../types/geometry';
 
 export interface ArrayOrigin {
   readonly x: number;
@@ -27,13 +28,13 @@ export const SolarPanelFactory = {
     row: number,
     col: number,
     resolved: ResolvedPanelConfig,
-    density: number,
+    density: Grid,
     origin: ArrayOrigin,
     allocator: StringColourAllocator,
   ): SolarPanel => {
     const {
       string, hasOptimizer, width: baseW, height: baseH,
-      peakPower, zones, zonesDisposition, orientation,
+      peakPower, zones, maxPowerVoltage, orientation,
       spacing, temperatureCoefficient, noct,
     } = resolved;
 
@@ -55,11 +56,8 @@ export const SolarPanelFactory = {
 
     const id = `a${arrayIndex}-r${row}-c${col}`;
 
-    const samplePoints = SamplePointFactory.createForPanel(
-      id, pWidth, pHeight, zones, zonesDisposition, density,
-    );
-
-    const zoneLayouts = computeZoneLayouts(pWidth, pHeight, zones, zonesDisposition);
+    const zoneLayouts = computeZoneLayouts(pWidth, pHeight, zones, orientation);
+    const samplePoints = SamplePointFactory.createForPanel(id, zoneLayouts, orientation, density);
     const stringColorIndex = allocator.getIndex(string);
 
     return {
@@ -71,7 +69,7 @@ export const SolarPanelFactory = {
       string,
       peakPower,
       zones,
-      zonesDisposition,
+      maxPowerVoltage,
       orientation,
       worldPosition: { x: worldX, y: worldY, z: worldZ },
       worldRotation: { x: origin.radInclination, y: origin.radAzimuth, z: 0, order: 'YXZ' },

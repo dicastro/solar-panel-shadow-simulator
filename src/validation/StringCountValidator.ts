@@ -5,34 +5,8 @@ import { STRING_COLOURS } from '../utils/StringColourUtils';
 
 const MAX_COLOURS = STRING_COLOURS.length;
 
-/**
- * Counts the distinct string identifiers actually used in a setup by
- * simulating the same override resolution that PanelSetupFactory applies.
- * This ensures the count reflects real panel assignments, not just the
- * values present in the configuration at each level.
- */
-const countDistinctStrings = (setupConfig: PanelSetupConfiguration): number => {
-  const seen = new Set<string>();
-
-  setupConfig.arrays.forEach((arrayConfig, arrayIndex) => {
-    const arrayOverrides = (setupConfig.arraysSettings ?? []).filter(
-      o => o.array === arrayIndex,
-    );
-    for (let row = 0; row < arrayConfig.rows; row++) {
-      for (let col = 0; col < arrayConfig.columns; col++) {
-        const panelOverride = arrayOverrides.find(
-          o => o.row === row && o.col === col,
-        );
-        const resolved = PanelOverrideResolver.resolve(
-          setupConfig.panelDefaults, arrayConfig, panelOverride,
-        );
-        seen.add(resolved.string);
-      }
-    }
-  });
-
-  return seen.size;
-};
+const countDistinctStrings = (setupConfig: PanelSetupConfiguration): number =>
+  new Set(PanelOverrideResolver.resolveSetup(setupConfig).map(panel => panel.string)).size;
 
 /**
  * Warns when a setup uses more distinct strings than available colours.

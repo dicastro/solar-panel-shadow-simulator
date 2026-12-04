@@ -10,7 +10,6 @@ interface Props {
   site: Site;
   activeSetup: PanelSetup;
   sun: SunState;
-  density: number;
   threshold: number;
   onProductionUpdate: (result: InstantProductionResult) => void;
   children: (shadowMap: ShadowMap) => React.ReactNode;
@@ -35,7 +34,7 @@ interface Props {
  * on every frame.
  */
 export function ShadowedScene({
-  site, activeSetup, sun, density, threshold,
+  site, activeSetup, sun, threshold,
   onProductionUpdate, children,
 }: Props) {
   const { scene } = useThree();
@@ -55,18 +54,16 @@ export function ShadowedScene({
   const needsUpdate = useRef(false);
 
   const sunRef = useRef(sun);
-  const densityRef = useRef(density);
   const thresholdRef = useRef(threshold);
   const onUpdateRef = useRef(onProductionUpdate);
 
   sunRef.current = sun;
-  densityRef.current = density;
   thresholdRef.current = threshold;
   onUpdateRef.current = onProductionUpdate;
 
   useEffect(() => {
     needsUpdate.current = true;
-  }, [sun, activeSetup, density, threshold]);
+  }, [sun, activeSetup, threshold]);
 
   useFrame(() => {
     if (!needsUpdate.current) return;
@@ -75,7 +72,7 @@ export function ShadowedScene({
     const currentSun = sunRef.current;
     const newMap = computeShadows(scene, currentSun);
     const result = SolarEngine.calculateInstantProduction(
-      allPanels, currentSun, newMap, densityRef.current, thresholdRef.current,
+      allPanels, activeSetup.inverter, currentSun, newMap, thresholdRef.current,
     );
 
     setShadowMap(newMap);

@@ -7,7 +7,7 @@
     "timezoneLabel": "Timezone",
     "setupLabel": "Setup",
     "langLabel": "Language",
-    "pointsPerZone": "NxN points per zone",
+    "pointsPerZone": "Points per zone",
     "showPoints": "Show sample points",
     "threshold": "Zone shadow threshold",
     "thresholdTooltip": "Minimum number of shaded points to consider a zone as shaded",
@@ -57,7 +57,7 @@
     "year": "Year",
     "irradianceSource": "Irradiance",
     "irradianceGeometric": "Geometric (no weather)",
-    "pointsPerZone": "NxN points per zone",
+    "pointsPerZone": "Points per zone",
     "threshold": "Zone shadow threshold",
     "thresholdTooltip": "Minimum number of shaded points to consider a zone as shaded",
     "totalSamplePoints": "Total sample points",
@@ -151,6 +151,10 @@
     "string-count": {
       "title": "String colour palette exhausted",
       "message": "Setup '{{setup}}' uses {{count}} distinct strings but only {{max}} colours are available. String colours will repeat."
+    },
+    "string-voltage": {
+      "title": "String voltage outside the inverter's range",
+      "message": "Setup '{{setup}}': string {{string}} works at about {{voltage}} V, but the inverter's MPPT range is {{min}}–{{max}} V."
     }
   },
   "footer": {
@@ -200,6 +204,7 @@
       "sectionTitle": "Configuration",
       "firstLaunchMessage": "This is the built-in example configuration. Edit it to match your installation, or load your own config.json file using the buttons below.",
       "firstLaunchDocLink": "How to configure your installation →",
+      "conceptsDocLink": "How shade affects solar panels →",
       "editorTitle": "Inline editor",
       "editBtn": "Edit",
       "applyBtn": "Apply",

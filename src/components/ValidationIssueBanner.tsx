@@ -161,6 +161,21 @@ function TypeBlockContent({
         </ul>
       );
     }
+    case 'string-voltage': {
+      return (
+        <ul className="validation-banner__list">
+          {issues.map((issue, idx) => {
+            if (issue.type !== 'string-voltage') return null;
+            const { setupLabel, ...values } = issue.data;
+            return (
+              <li key={idx} className="validation-banner__list-item">
+                {t('validationIssues.string-voltage.message', { setup: setupLabel, ...values })}
+              </li>
+            );
+          })}
+        </ul>
+      );
+    }
     default:
       return null;
   }

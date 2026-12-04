@@ -3,6 +3,7 @@ import { LoadedSetupResult } from '../types/results';
 import { MARGIN, CONTENT_W, PAGE_H, C_DARK, font, Cursor } from './PdfLayout';
 import { SetupColoursUtils } from '../utils/SetupColoursUtils';
 import { StringColoursUtils } from '../utils/StringColourUtils';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
 import { drawScaleBar } from './PdfPrimitives';
 
 export const shadeToRgb = (f: number): [number, number, number] => {
@@ -36,6 +37,7 @@ export const zoneAvgShade = (
 };
 
 const CELL_GAP_MM = 1.0;
+const ZONE_GAP_MM = 0.3;
 const ARRAY_LABEL_H_MM = 5.5;
 const SCALE_BAR_H_MM = 12;
 const MAX_CELL_W_MM = 28;
@@ -142,34 +144,29 @@ const drawArrayBlock = (
       if (!panel) continue;
 
       const xCell = xMm + gridOffsetX + colIdx * (cellW + CELL_GAP_MM);
-      const isHoriz = panel.zonesDisposition === 'horizontal';
-      const zCount = panel.zones;
 
-      for (let zIdx = 0; zIdx < zCount; zIdx++) {
-        const frac = zoneAvgShade(panel.zoneShadeFraction, zIdx, month, day);
+      for (const zone of PanelZoneUtils.layout(panel.zones, panel.orientation)) {
+        const frac = zoneAvgShade(panel.zoneShadeFraction, zone.index, month, day);
         const [r, g, b] = shadeToRgb(frac);
         doc.setFillColor(r, g, b);
 
-        let zx: number, zy: number, zw: number, zh: number;
-        if (isHoriz) {
-          const zh0 = cellH / zCount;
-          zx = xCell; zy = yRow + zIdx * zh0; zw = cellW; zh = zh0 - 0.3;
-        } else {
-          const zw0 = cellW / zCount;
-          zx = xCell + zIdx * zw0; zy = yRow; zw = zw0 - 0.3; zh = cellH;
-        }
+        const zx = xCell + zone.left * cellW;
+        const zy = yRow + zone.top * cellH;
+        const zw = zone.width * cellW - ZONE_GAP_MM;
+        const zh = zone.height * cellH - ZONE_GAP_MM;
         doc.rect(zx, zy, zw, zh, 'F');
 
-        const minDim = Math.min(zw, zh);
-        const pctFs = Math.max(3.5, Math.min(8, minDim * 1.6));
-        const idFs = Math.max(2.5, Math.min(5.5, pctFs * 0.65));
+        const pctFs = Math.max(3.5, Math.min(8, Math.min(zw, zh) * 1.3));
         const textColor = frac > 0.55 ? '#ffffff' : '#111111';
 
-        font(doc, idFs, 'normal', textColor);
-        doc.text(`${panel.panelId}-z${zIdx}`, zx + zw / 2, zy + zh * 0.35, { align: 'center' });
+        font(doc, pctFs * 0.8, 'normal', textColor);
+        doc.text(zone.label, zx + zw / 2, zy + zh * 0.45, { align: 'center' });
         font(doc, pctFs, 'bold', textColor);
-        doc.text(`${(frac * 100).toFixed(0)}%`, zx + zw / 2, zy + zh * 0.72, { align: 'center' });
+        doc.text(`${(frac * 100).toFixed(0)}%`, zx + zw / 2, zy + zh * 0.75, { align: 'center' });
       }
+
+      font(doc, Math.max(2.5, Math.min(5, cellW * 0.35)), 'normal', '#111111');
+      doc.text(panel.panelId, xCell + cellW / 2, yRow + 2, { align: 'center' });
 
       doc.setDrawColor(StringColoursUtils.getStringColour(panel.stringColorIndex));
       doc.setLineWidth(0.40);

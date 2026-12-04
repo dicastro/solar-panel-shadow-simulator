@@ -1,80 +1,60 @@
-import { SamplePoint } from '../types/installation';
-import { ZoneRenderData } from '../types/installation';
-import { ZonesDisposition } from '../types/config';
+import { SamplePoint, ZoneRenderData } from '../types/installation';
+import { Grid } from '../types/geometry';
+import { PanelOrientation } from '../types/config';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
+
+const ZONE_GAP = 0.01;
+const POINT_HEIGHT = 0.02;
 
 /**
- * Naming convention for zonesDisposition:
- *
- *  'horizontal' → zones stack on top of each other (split along the Z axis).
- *                 Each zone is a horizontal band. This is how most residential
- *                 panels with bypass diodes are physically wired.
- *
- *  'vertical'   → zones sit side by side (split along the X axis).
- *                 Each zone is a vertical column.
- *
- * Previous code had this inverted — the fix is here so all consumers that use
- * ZoneRenderData get the correct geometry automatically.
- */
-
-const GAP = 0.01;
-
-/**
- * Pre-computes the render geometry for every diode zone of a panel.
- * Exported so SolarPanelFactory can embed these in PanelRenderData.
+ * Pre-computes the render geometry for every zone of a panel, relative to the
+ * centre of the panel. The top of the panel is its highest edge (negative Z).
  */
 export const computeZoneLayouts = (
   actualW: number,
   actualH: number,
-  zones: number,
-  zonesDisposition: ZonesDisposition,
-): ZoneRenderData[] => {
-  // 'horizontal' → split along Z (height axis) → isHoriz = true
-  const isHoriz = zonesDisposition === 'horizontal';
-
-  return Array.from({ length: zones }, (_, i) => {
-    const width = isHoriz ? actualW - GAP : (actualW / zones) - GAP;
-    const height = isHoriz ? (actualH / zones) - GAP : actualH - GAP;
-    const offset = (i - (zones - 1) / 2) * (isHoriz ? actualH / zones : actualW / zones);
-
-    return {
-      zoneIndex: i,
-      posX: isHoriz ? 0 : offset,
-      posZ: isHoriz ? offset : 0,
-      width,
-      height,
-    };
-  });
-};
+  zones: Grid,
+  orientation: PanelOrientation,
+): ZoneRenderData[] =>
+  PanelZoneUtils.layout(zones, orientation).map(cell => ({
+    zoneIndex: cell.index,
+    label: cell.label,
+    posX: (cell.left + cell.width / 2 - 0.5) * actualW,
+    posZ: (cell.top + cell.height / 2 - 0.5) * actualH,
+    width: cell.width * actualW - ZONE_GAP,
+    height: cell.height * actualH - ZONE_GAP,
+  }));
 
 export const SamplePointFactory = {
   /**
    * Creates all sample points for a single panel.
    * Positions are local to the panel (relative to its centre).
+   *
+   * Each point sits at the centre of an equal share of its zone, so all points
+   * represent the same area and none falls on the zone border. Like the zones,
+   * the point grid is defined with the panel upright.
    */
   createForPanel: (
     panelId: string,
-    actualW: number,
-    actualH: number,
-    zones: number,
-    zonesDisposition: ZonesDisposition,
-    density: number,
+    zoneLayouts: readonly ZoneRenderData[],
+    orientation: PanelOrientation,
+    density: Grid,
   ): SamplePoint[] => {
-    const layouts = computeZoneLayouts(actualW, actualH, zones, zonesDisposition);
+    const [cols, rows] = orientation === 'portrait'
+      ? [density.columns, density.rows]
+      : [density.rows, density.columns];
     const points: SamplePoint[] = [];
 
-    for (const layout of layouts) {
-      for (let row = 0; row < density; row++) {
-        for (let col = 0; col < density; col++) {
-          const ratioCol = density > 1 ? col / (density - 1) - 0.5 : 0;
-          const ratioRow = density > 1 ? row / (density - 1) - 0.5 : 0;
-
+    for (const zone of zoneLayouts) {
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
           points.push({
-            id: `${panelId}-z${layout.zoneIndex}-r${row}-c${col}`,
-            zoneIndex: layout.zoneIndex,
+            id: `${panelId}-${zone.label}-r${row}-c${col}`,
+            zoneIndex: zone.zoneIndex,
             localPosition: {
-              x: layout.posX + ratioCol * layout.width,
-              y: 0.02,
-              z: layout.posZ + ratioRow * layout.height,
+              x: zone.posX + ((col + 0.5) / cols - 0.5) * zone.width,
+              y: POINT_HEIGHT,
+              z: zone.posZ + ((row + 0.5) / rows - 0.5) * zone.height,
             },
           });
         }

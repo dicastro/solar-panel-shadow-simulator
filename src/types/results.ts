@@ -1,4 +1,5 @@
 import { SimulationRunResult, SimulationSetupResult } from './simulation';
+import { Grid } from './geometry';
 
 /**
  * Lightweight metadata for one setup within a simulation run.
@@ -23,7 +24,7 @@ export interface SimulationGroup {
   readonly year: number;
   readonly intervalMinutes: number;
   readonly irradianceSource: string;
-  readonly density: number;
+  readonly density: Grid;
   readonly threshold: number;
   readonly computedAt: number;
   readonly setups: SimulationGroupSetup[];

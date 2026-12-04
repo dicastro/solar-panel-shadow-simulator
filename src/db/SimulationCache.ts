@@ -3,14 +3,14 @@ import { SimulationRunSummary } from '../types/results';
 import { openDatabase } from './DbUtils';
 
 const DB_NAME = 'solar-simulator';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'simulation-results';
 
 const openDb = (): Promise<IDBDatabase> =>
   openDatabase(DB_NAME, DB_VERSION, (db) => {
-    if (!db.objectStoreNames.contains(STORE_NAME)) {
-      db.createObjectStore(STORE_NAME, { keyPath: 'cacheKey' });
-    }
+    // Results stored by an earlier version have a different shape.
+    if (db.objectStoreNames.contains(STORE_NAME)) db.deleteObjectStore(STORE_NAME);
+    db.createObjectStore(STORE_NAME, { keyPath: 'cacheKey' });
   });
 
 /**

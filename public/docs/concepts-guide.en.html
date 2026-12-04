@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concepts Guide — Solar Panel Shadow Simulator</title>
+  <style>
+    :root {
+      --green: #2e7d32;
+      --green-light: #4caf50;
+      --green-bg: #f1f8f1;
+      --border: #ddd;
+      --code-bg: #f5f5f5;
+      --warn-bg: #fff8e1;
+      --warn-border: #f9a825;
+      --note-bg: #e3f2fd;
+      --note-border: #1565c0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #222;
+      background: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    .page { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+    h1 { font-size: 2rem; color: var(--green); border-bottom: 3px solid var(--green-light); padding-bottom: 12px; }
+    h2 { font-size: 1.4rem; color: var(--green); margin-top: 56px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    h3 { font-size: 1.1rem; margin-top: 32px; color: #333; }
+    a { color: var(--green); }
+    code { font-family: 'Courier New', monospace; font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+    .note { background: var(--note-bg); border-left: 4px solid var(--note-border); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; }
+    .warn { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; }
+    .note p, .warn p { margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9em; }
+    th { background: var(--green-bg); color: var(--green); text-align: left; padding: 8px 12px; border: 1px solid var(--border); }
+    td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .toc { background: var(--green-bg); border: 1px solid #c8e6c9; border-radius: 8px; padding: 16px 24px; margin: 32px 0; }
+    .toc h2 { margin-top: 0; font-size: 1rem; border: none; padding: 0; }
+    .toc ol { margin: 0; padding-left: 20px; }
+    .toc li { margin: 4px 0; }
+    .svg-caption { text-align: center; font-size: 0.82rem; color: #666; margin-top: 8px; }
+    svg text { font-family: -apple-system, sans-serif; }
+    .figure { margin: 24px 0; }
+    .figure-row { display: flex; gap: 24px; flex-wrap: wrap; margin: 24px 0; }
+    .figure-row .figure { flex: 1; min-width: 200px; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Concepts Guide</h1>
+  <p>This guide explains how a solar installation produces electricity and how shade affects it. You don't need any previous knowledge. These are the ideas the simulator is built on, and the ones you need to configure it and to interpret its results.</p>
+
+  <div class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#electricity">Voltage, current and power</a></li>
+      <li><a href="#zones">Cells and zones</a></li>
+      <li><a href="#diodes">Bypass diodes</a></li>
+      <li><a href="#half-cut">Full-cell and half-cut panels</a></li>
+      <li><a href="#strings">Strings</a></li>
+      <li><a href="#mppt">The inverter and the MPPT</a></li>
+      <li><a href="#optimizers">Optimizers</a></li>
+      <li><a href="#orientation">Panel orientation</a></li>
+      <li><a href="#light">Direct and diffuse light</a></li>
+      <li><a href="#simulator">How the simulator uses all this</a></li>
+    </ol>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="electricity">1. Voltage, current and power</h2>
+
+  <p>Three quantities describe what a panel delivers:</p>
+  <ul>
+    <li><strong>Voltage</strong>, in volts (V): the push given to the electricity.</li>
+    <li><strong>Current</strong>, in amperes (A): the amount of electricity flowing. It depends on the light: half the light, half the current.</li>
+    <li><strong>Power</strong>, in watts (W): what you can use. It is the result of multiplying the other two.</li>
+  </ul>
+
+  <p>Parts can be connected in two ways, and almost everything in this guide follows from the difference:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 560 178" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:560px;display:block;margin:0 auto">
+      <text x="130" y="18" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">In series: one after another</text>
+      <path d="M10 85H250" fill="none" stroke="#f9a825" stroke-width="3"/>
+      <rect x="31" y="65" width="58" height="40" fill="#1a3a6d" rx="4"/>
+      <text x="60" y="82" text-anchor="middle" font-size="11" fill="#fff">10 V</text>
+      <text x="60" y="97" text-anchor="middle" font-size="11" fill="#fff">5 A</text>
+      <rect x="101" y="65" width="58" height="40" fill="#1a3a6d" rx="4"/>
+      <text x="130" y="82" text-anchor="middle" font-size="11" fill="#fff">10 V</text>
+      <text x="130" y="97" text-anchor="middle" font-size="11" fill="#fff">5 A</text>
+      <rect x="171" y="65" width="58" height="40" fill="#1a3a6d" rx="4"/>
+      <text x="200" y="82" text-anchor="middle" font-size="11" fill="#fff">10 V</text>
+      <text x="200" y="97" text-anchor="middle" font-size="11" fill="#fff">5 A</text>
+      <text x="130" y="146" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">30 V · 5 A</text>
+      <text x="130" y="166" text-anchor="middle" font-size="12" fill="#666">Voltages add up</text>
+      <text x="430" y="18" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">In parallel: side by side</text>
+      <path d="M330 85H370V54H490V85H530M370 85V116H490V85" fill="none" stroke="#f9a825" stroke-width="3"/>
+      <rect x="401" y="34" width="58" height="40" fill="#1a3a6d" rx="4"/>
+      <text x="430" y="51" text-anchor="middle" font-size="11" fill="#fff">10 V</text>
+      <text x="430" y="66" text-anchor="middle" font-size="11" fill="#fff">5 A</text>
+      <rect x="401" y="96" width="58" height="40" fill="#1a3a6d" rx="4"/>
+      <text x="430" y="113" text-anchor="middle" font-size="11" fill="#fff">10 V</text>
+      <text x="430" y="128" text-anchor="middle" font-size="11" fill="#fff">5 A</text>
+      <text x="430" y="160" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">10 V · 10 A</text>
+      <text x="430" y="176" text-anchor="middle" font-size="12" fill="#666">Currents add up</text>
+    </svg>
+    <p class="svg-caption">The same parts, connected in series and in parallel</p>
+  </div>
+
+  <p>In series, all the parts must carry the <strong>same current</strong>. If one of them can only deliver a little, it limits all the others.</p>
+
+  <p>The examples below use a panel of 40 V and 10 A, which is 400 W.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="zones">2. Cells and zones</h2>
+
+  <p>A panel is a set of small <strong>cells</strong>. Each cell gives very little voltage, so they are connected in series to add it up. The cells are grouped in <strong>zones</strong>:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 470 312" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:470px;display:block;margin:0 auto">
+      <rect x="130" y="34" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="45" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="56" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="67" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="78" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="89" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="100" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="111" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="122" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="133" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="144" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="155" width="21" height="10" fill="#1a3a6d" />
+      <rect x="130" y="172" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="183" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="194" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="205" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="216" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="227" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="238" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="249" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="260" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="271" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="282" width="21" height="10" fill="#2f5a9e" />
+      <rect x="130" y="293" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="34" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="45" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="56" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="67" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="78" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="89" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="100" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="111" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="122" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="133" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="144" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="155" width="21" height="10" fill="#1a3a6d" />
+      <rect x="152" y="172" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="183" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="194" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="205" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="216" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="227" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="238" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="249" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="260" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="271" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="282" width="21" height="10" fill="#2f5a9e" />
+      <rect x="152" y="293" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="34" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="45" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="56" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="67" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="78" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="89" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="100" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="111" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="122" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="133" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="144" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="155" width="21" height="10" fill="#2f5a9e" />
+      <rect x="174" y="172" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="183" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="194" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="205" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="216" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="227" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="238" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="249" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="260" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="271" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="282" width="21" height="10" fill="#1a3a6d" />
+      <rect x="174" y="293" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="34" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="45" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="56" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="67" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="78" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="89" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="100" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="111" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="122" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="133" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="144" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="155" width="21" height="10" fill="#2f5a9e" />
+      <rect x="196" y="172" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="183" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="194" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="205" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="216" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="227" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="238" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="249" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="260" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="271" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="282" width="21" height="10" fill="#1a3a6d" />
+      <rect x="196" y="293" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="34" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="45" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="56" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="67" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="78" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="89" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="100" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="111" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="122" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="133" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="144" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="155" width="21" height="10" fill="#1a3a6d" />
+      <rect x="218" y="172" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="183" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="194" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="205" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="216" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="227" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="238" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="249" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="260" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="271" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="282" width="21" height="10" fill="#2f5a9e" />
+      <rect x="218" y="293" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="34" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="45" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="56" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="67" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="78" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="89" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="100" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="111" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="122" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="133" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="144" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="155" width="21" height="10" fill="#1a3a6d" />
+      <rect x="240" y="172" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="183" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="194" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="205" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="216" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="227" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="238" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="249" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="260" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="271" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="282" width="21" height="10" fill="#2f5a9e" />
+      <rect x="240" y="293" width="21" height="10" fill="#2f5a9e" />
+      <text x="152" y="24" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">A</text>
+      <circle cx="152" cy="100" r="12" fill="#fff"/>
+      <text x="152" y="104" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">A1</text>
+      <circle cx="152" cy="237.5" r="12" fill="#fff"/>
+      <text x="152" y="241.5" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">A2</text>
+      <text x="196" y="24" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">B</text>
+      <circle cx="196" cy="100" r="12" fill="#fff"/>
+      <text x="196" y="104" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">B1</text>
+      <circle cx="196" cy="237.5" r="12" fill="#fff"/>
+      <text x="196" y="241.5" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">B2</text>
+      <text x="240" y="24" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">C</text>
+      <circle cx="240" cy="100" r="12" fill="#fff"/>
+      <text x="240" y="104" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">C1</text>
+      <circle cx="240" cy="237.5" r="12" fill="#fff"/>
+      <text x="240" y="241.5" text-anchor="middle" font-size="12" fill="#1a3a6d" font-weight="bold">C2</text>
+      <text x="118" y="24" text-anchor="end" font-size="12" fill="#2e7d32" font-weight="bold">Columns</text>
+      <text x="118" y="104" text-anchor="end" font-size="12" fill="#333">Top part</text>
+      <text x="118" y="241.5" text-anchor="end" font-size="12" fill="#333">Bottom part</text>
+      <text x="276" y="104" text-anchor="start" font-size="11" fill="#666">Each square is a half-cell</text>
+      <text x="276" y="241.5" text-anchor="start" font-size="11" fill="#666">Each block of colour is a zone</text>
+    </svg>
+    <p class="svg-caption">A half-cut panel with 144 half-cells, 3 columns and 6 zones</p>
+  </div>
+
+  <p>The cells of a zone are in series, so <strong>a single shaded cell limits its whole zone</strong>. That is why a thin shadow can matter more than its size suggests.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="diodes">3. Bypass diodes</h2>
+
+  <p>The columns of a panel are also in series. Without protection, a shaded column would limit the other two, and the whole panel with them.</p>
+
+  <p>To avoid it, each column has a <strong>bypass diode</strong>: a detour that opens on its own when the column can't carry the current that reaches it. The column stops producing, but the rest keeps working.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 480 124" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:480px;display:block;margin:0 auto">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f9a825"/></marker></defs>
+      <path d="M8 85H40" fill="none" stroke="#f9a825" stroke-width="4"/>
+      <path d="M140 85H160V36H320V85H340" fill="none" stroke="#f9a825" stroke-width="4"/>
+      <path d="M440 85H474" fill="none" stroke="#f9a825" stroke-width="4" marker-end="url(#ar)"/>
+      <path d="M160 85H320" stroke="#bbb" stroke-width="2" stroke-dasharray="4,4"/>
+      <rect x="40" y="62" width="100" height="46" fill="#1a3a6d" rx="4"/>
+      <text x="90" y="90" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">Column A</text>
+      
+      <rect x="190" y="62" width="100" height="46" fill="#9ea6b3" rx="4"/>
+      <text x="240" y="81" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">Column B</text>
+      <text x="240" y="98" text-anchor="middle" font-size="11" fill="#fff">in shade</text>
+      <rect x="340" y="62" width="100" height="46" fill="#1a3a6d" rx="4"/>
+      <text x="390" y="90" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">Column C</text>
+      
+      <path d="M232 26L250 36L232 46z" fill="#2e7d32"/><path d="M250 26V46" stroke="#2e7d32" stroke-width="3"/>
+      <text x="240" y="16" text-anchor="middle" font-size="12" fill="#2e7d32" font-weight="bold">The diode opens a detour</text>
+    </svg>
+    <p class="svg-caption">The current goes around the shaded column</p>
+  </div>
+
+  <p>With one of its three columns skipped, the panel loses a third of its voltage: 27 V and 10 A, which is 267 W.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="half-cut">4. Full-cell and half-cut panels</h2>
+
+  <p>In a <strong>full-cell</strong> panel, each column is a single zone. In a <strong>half-cut</strong> panel, the cells are cut in half and each column has two zones, one at the top and one at the bottom, connected in <strong>parallel</strong>. If one is in shade, the other still delivers its half of the current.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 610 214" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:610px;display:block;margin:0 auto">
+      <text x="105" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">No shade</text>
+      <rect x="21" y="31" width="22.7" height="138" fill="#1a3a6d" />
+      <rect x="45.7" y="31" width="22.7" height="138" fill="#1a3a6d" />
+      <rect x="70.3" y="31" width="22.7" height="138" fill="#1a3a6d" />
+      <rect x="20" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="117" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="117" y="101" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="141.7" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="141.7" y="101" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="166.3" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="166.3" y="101" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="116" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <text x="57" y="187" text-anchor="middle" font-size="10.5" fill="#666">Full-cell</text>
+      <text x="153" y="187" text-anchor="middle" font-size="10.5" fill="#666">Half-cut</text>
+      <text x="57" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">400 W</text>
+      <text x="153" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">400 W</text>
+      <text x="310" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">Shade on one side</text>
+      <rect x="226" y="31" width="22.7" height="138" fill="#9ea6b3" />
+      <rect x="250.7" y="31" width="22.7" height="138" fill="#1a3a6d" />
+      <rect x="275.3" y="31" width="22.7" height="138" fill="#1a3a6d" />
+      <rect x="225" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="322" y="31" width="22.7" height="68" fill="#9ea6b3" />
+      <rect x="322" y="101" width="22.7" height="68" fill="#9ea6b3" />
+      <rect x="346.7" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="346.7" y="101" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="371.3" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="371.3" y="101" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="321" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="225" y="30" width="12" height="140" fill="#000" opacity="0.55"/>
+      <rect x="321" y="30" width="12" height="140" fill="#000" opacity="0.55"/>
+      <text x="262" y="187" text-anchor="middle" font-size="10.5" fill="#666">Full-cell</text>
+      <text x="358" y="187" text-anchor="middle" font-size="10.5" fill="#666">Half-cut</text>
+      <text x="262" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">267 W</text>
+      <text x="358" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">267 W</text>
+      <text x="515" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">Shade on the bottom edge</text>
+      <rect x="431" y="31" width="22.7" height="138" fill="#9ea6b3" />
+      <rect x="455.7" y="31" width="22.7" height="138" fill="#9ea6b3" />
+      <rect x="480.3" y="31" width="22.7" height="138" fill="#9ea6b3" />
+      <rect x="430" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="527" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="527" y="101" width="22.7" height="68" fill="#9ea6b3" />
+      <rect x="551.7" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="551.7" y="101" width="22.7" height="68" fill="#9ea6b3" />
+      <rect x="576.3" y="31" width="22.7" height="68" fill="#1a3a6d" />
+      <rect x="576.3" y="101" width="22.7" height="68" fill="#9ea6b3" />
+      <rect x="526" y="30" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="430" y="160" width="74" height="10" fill="#000" opacity="0.55"/>
+      <rect x="526" y="160" width="74" height="10" fill="#000" opacity="0.55"/>
+      <text x="467" y="187" text-anchor="middle" font-size="10.5" fill="#666">Full-cell</text>
+      <text x="563" y="187" text-anchor="middle" font-size="10.5" fill="#666">Half-cut</text>
+      <text x="467" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">0 W</text>
+      <text x="563" y="207" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">200 W</text>
+    </svg>
+    <p class="svg-caption">Power of each panel on its own, counting only direct sunlight. Shaded zones in grey</p>
+  </div>
+
+  <p>The difference shows when the shadow covers the bottom edge, which is the usual one when a row of panels shades the next. The full-cell panel loses everything, and the half-cut panel keeps half.</p>
+
+  <p>To find out which type yours is, look at the number of cells in the datasheet. Panels with 120, 132 or 144 cells are usually half-cut, and those with 60 or 72 are usually full-cell.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="strings">5. Strings</h2>
+
+  <p>A <strong>string</strong> is a group of panels connected in series. Their voltages add up and the current is the same for all. Nine panels of 40 V and 10 A make a string of 360 V and 10 A: 3600 W.</p>
+
+  <p>It is often said that the most shaded panel limits the whole string, as in old Christmas lights. With bypass diodes that is not the case: the string can skip the shaded part. Who decides whether it is worth skipping is the inverter.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="mppt">6. The inverter and the MPPT</h2>
+
+  <p>The <strong>inverter</strong> converts the electricity of the panels into the one used at home. It also controls the voltage of each string, and with it the current. Its <strong>MPPT</strong> (Maximum Power Point Tracking) tries small changes all the time and keeps the ones that give more power.</p>
+
+  <p>The inverter knows nothing about shadows or diodes. It only looks at the total power. The diodes react on their own to the current it asks for.</p>
+
+  <p>In this string of nine half-cut panels, one has its bottom edge in shade and can only deliver 5 A:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 530 226" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:600px;display:block;margin:0 auto">
+      <text x="10" y="18" text-anchor="start" font-size="13" fill="#555" font-weight="bold">At 5 A all nine panels work</text>
+      <rect x="11" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="11" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="22.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="22.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="33.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="33.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="10" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M44 60H54" stroke="#f9a825" stroke-width="3"/>
+      <rect x="55" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="55" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="66.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="66.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="77.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="77.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="54" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M88 60H98" stroke="#f9a825" stroke-width="3"/>
+      <rect x="99" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="99" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="110.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="110.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="121.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="121.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="98" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M132 60H142" stroke="#f9a825" stroke-width="3"/>
+      <rect x="143" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="143" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="154.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="154.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="165.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="165.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="142" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M176 60H186" stroke="#f9a825" stroke-width="3"/>
+      <rect x="187" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="187" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="198.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="198.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="209.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="209.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="186" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M220 60H230" stroke="#f9a825" stroke-width="3"/>
+      <rect x="231" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="231" y="61" width="9.3" height="30" fill="#9ea6b3" />
+      <rect x="242.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="242.3" y="61" width="9.3" height="30" fill="#9ea6b3" />
+      <rect x="253.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="253.7" y="61" width="9.3" height="30" fill="#9ea6b3" />
+      <rect x="230" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M264 60H274" stroke="#f9a825" stroke-width="3"/>
+      <rect x="275" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="275" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="286.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="286.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="297.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="297.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="274" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M308 60H318" stroke="#f9a825" stroke-width="3"/>
+      <rect x="319" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="319" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="330.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="330.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="341.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="341.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="318" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M352 60H362" stroke="#f9a825" stroke-width="3"/>
+      <rect x="363" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="363" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="374.3" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="374.3" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="385.7" y="29" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="385.7" y="61" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="362" y="28" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <text x="420" y="54" text-anchor="start" font-size="12" fill="#333">360 V × 5 A</text>
+      <text x="420" y="76" text-anchor="start" font-size="17" fill="#333" font-weight="bold">1800 W</text>
+      <text x="10" y="132" text-anchor="start" font-size="13" fill="#2e7d32" font-weight="bold">At 10 A the diodes skip the shaded panel</text>
+      <rect x="11" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="11" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="22.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="22.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="33.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="33.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="10" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M44 174H54" stroke="#f9a825" stroke-width="3"/>
+      <rect x="55" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="55" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="66.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="66.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="77.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="77.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="54" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M88 174H98" stroke="#f9a825" stroke-width="3"/>
+      <rect x="99" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="99" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="110.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="110.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="121.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="121.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="98" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M132 174H142" stroke="#f9a825" stroke-width="3"/>
+      <rect x="143" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="143" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="154.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="154.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="165.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="165.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="142" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M176 174H186" stroke="#f9a825" stroke-width="3"/>
+      <rect x="187" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="187" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="198.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="198.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="209.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="209.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="186" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <g opacity="0.35"><rect x="231" y="143" width="9.3" height="30" fill="#1a3a6d" /><rect x="231" y="175" width="9.3" height="30" fill="#9ea6b3" /><rect x="242.3" y="143" width="9.3" height="30" fill="#1a3a6d" /><rect x="242.3" y="175" width="9.3" height="30" fill="#9ea6b3" /><rect x="253.7" y="143" width="9.3" height="30" fill="#1a3a6d" /><rect x="253.7" y="175" width="9.3" height="30" fill="#9ea6b3" /><rect x="230" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/></g>
+      <rect x="275" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="275" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="286.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="286.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="297.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="297.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="274" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M308 174H318" stroke="#f9a825" stroke-width="3"/>
+      <rect x="319" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="319" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="330.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="330.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="341.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="341.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="318" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M352 174H362" stroke="#f9a825" stroke-width="3"/>
+      <rect x="363" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="363" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="374.3" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="374.3" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="385.7" y="143" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="385.7" y="175" width="9.3" height="30" fill="#1a3a6d" />
+      <rect x="362" y="142" width="34" height="64" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M220 174h5v42h44v-42h5" fill="none" stroke="#f9a825" stroke-width="3"/>
+      <text x="420" y="168" text-anchor="start" font-size="12" fill="#333">320 V × 10 A</text>
+      <text x="420" y="190" text-anchor="start" font-size="17" fill="#2e7d32" font-weight="bold">3200 W</text>
+    </svg>
+    <p class="svg-caption">The inverter keeps the option that gives more power</p>
+  </div>
+
+  <p>The inverter chooses 10 A. The shaded panel contributes nothing, but the other eight work at full power. Lowering the current of the whole string is only worth it when many panels are in shade. Here, from five panels on.</p>
+
+  <h3>Voltage range</h3>
+  <p>The MPPT only works within a range of voltages, which appears in the inverter's datasheet. A string that is too short, or with too many skipped panels, may fall below the minimum and stop producing.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="optimizers">7. Optimizers</h2>
+
+  <p>An <strong>optimizer</strong> is a device attached to a panel that lets it work at its own best current, whatever the rest of the string does. In the previous example, the shaded panel would contribute its 200 W instead of nothing.</p>
+
+  <p>The more panels are partially shaded at once, the more optimizers help:</p>
+
+  <table>
+    <tr><th>Panels with the bottom edge in shade</th><th>Without optimizers</th><th>With optimizers</th></tr>
+    <tr><td>0 of 9</td><td>3600 W</td><td>3600 W</td></tr>
+    <tr><td>1 of 9</td><td>3200 W</td><td>3400 W</td></tr>
+    <tr><td>4 of 9</td><td>2000 W</td><td>2800 W</td></tr>
+    <tr><td>9 of 9</td><td>1800 W</td><td>1800 W</td></tr>
+  </table>
+
+  <p>When no panel is in shade, or all of them are equally shaded, optimizers add nothing. To know if they are worth it in your installation, simulate it with and without them.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="orientation">8. Panel orientation</h2>
+
+  <p>The position of the panel decides which zones a shadow falls on:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 480 206" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:480px;display:block;margin:0 auto">
+      <text x="110" y="16" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">Portrait</text>
+      <rect x="74" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="85.3" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A1</text>
+      <rect x="74" y="99" width="22.7" height="68" fill="#9ea6b3" />
+      <text x="85.3" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A2</text>
+      <rect x="98.7" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="110" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B1</text>
+      <rect x="98.7" y="99" width="22.7" height="68" fill="#9ea6b3" />
+      <text x="110" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B2</text>
+      <rect x="123.3" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="134.7" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C1</text>
+      <rect x="123.3" y="99" width="22.7" height="68" fill="#9ea6b3" />
+      <text x="134.7" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C2</text>
+      <rect x="73" y="28" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="73" y="162" width="74" height="6" fill="#000" opacity="0.55"/>
+      <text x="110" y="190" text-anchor="middle" font-size="12" fill="#555">It affects all three columns</text>
+      <text x="350" y="16" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">Landscape</text>
+      <rect x="281" y="95" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="315" y="110" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A1</text>
+      <rect x="351" y="95" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="385" y="110" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A2</text>
+      <rect x="281" y="119.7" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="315" y="134.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B1</text>
+      <rect x="351" y="119.7" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="385" y="134.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B2</text>
+      <rect x="281" y="144.3" width="68" height="22.7" fill="#9ea6b3" />
+      <text x="315" y="159.3" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C1</text>
+      <rect x="351" y="144.3" width="68" height="22.7" fill="#9ea6b3" />
+      <text x="385" y="159.3" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C2</text>
+      <rect x="280" y="94" width="140" height="74" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="280" y="162" width="140" height="6" fill="#000" opacity="0.55"/>
+      <text x="350" y="190" text-anchor="middle" font-size="12" fill="#555">It affects a single column</text>
+    </svg>
+    <p class="svg-caption">The same shadow on the bottom edge of a half-cut panel</p>
+  </div>
+
+  <p>In portrait, the shadow reaches all three columns and each one loses half of its current. In landscape, it reaches a single column, and its diode skips it. The other two keep working at full current, which is what the string needs.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="light">9. Direct and diffuse light</h2>
+
+  <p>Two kinds of light reach a panel:</p>
+  <ul>
+    <li><strong>Direct</strong>: comes straight from the sun. It is the one that casts shadows.</li>
+    <li><strong>Diffuse</strong>: comes from the whole sky and from what the ground reflects. It also reaches the areas in shade.</li>
+  </ul>
+
+  <p>So a shaded zone still produces a little. On a cloudy day almost all the light is diffuse, and shadows barely matter.</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <h2 id="simulator">10. How the simulator uses all this</h2>
+
+  <p>At each moment of the year, the simulator:</p>
+  <ol>
+    <li>Finds out which zones are in shade, from several points on each one.</li>
+    <li>Calculates the current each column can deliver with the light it receives.</li>
+    <li>Looks for the current at which each string gives the most power, with the diodes skipping the columns that can't deliver it.</li>
+  </ol>
+
+  <p>It assumes that the MPPT always finds the best option and that each string has its own MPPT input. A real inverter may do a little worse when there are shadows.</p>
+
+  <table>
+    <tr><th>To</th><th>Read</th></tr>
+    <tr><td>Enter the data of your panels and your inverter</td><td><a href="configuration-guide.en.html#panel-defaults">Configuration guide</a></td></tr>
+    <tr><td>See the shadows at a specific moment</td><td><a href="render-guide.en.html">3D view guide</a></td></tr>
+    <tr><td>Estimate the production of a year</td><td><a href="simulation-guide.en.html">Annual simulation guide</a></td></tr>
+  </table>
+
+</div>
+</body>
+</html>

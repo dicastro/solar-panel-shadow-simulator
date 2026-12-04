@@ -7,7 +7,7 @@
     "timezoneLabel": "Zona horaria",
     "setupLabel": "Configuración",
     "langLabel": "Idioma",
-    "pointsPerZone": "Puntos NxN por zona",
+    "pointsPerZone": "Puntos por zona",
     "showPoints": "Visualizar puntos",
     "threshold": "Umbral sombra zona",
     "thresholdTooltip": "Número mínimo de puntos en sombra para anular una zona",
@@ -57,7 +57,7 @@
     "year": "Año",
     "irradianceSource": "Irradiancia",
     "irradianceGeometric": "Geométrica (sin meteorología)",
-    "pointsPerZone": "Puntos NxN por zona",
+    "pointsPerZone": "Puntos por zona",
     "threshold": "Umbral sombra zona",
     "thresholdTooltip": "Número mínimo de puntos en sombra para anular una zona",
     "totalSamplePoints": "Total puntos de muestreo",
@@ -151,6 +151,10 @@
     "string-count": {
       "title": "Paleta de colores de strings agotada",
       "message": "La configuración '{{setup}}' usa {{count}} strings distintos pero solo hay {{max}} colores disponibles. Los colores de strings se repetirán."
+    },
+    "string-voltage": {
+      "title": "Tensión de string fuera del rango del inversor",
+      "message": "Configuración '{{setup}}': el string {{string}} trabaja a unos {{voltage}} V, pero el rango MPPT del inversor es de {{min}}–{{max}} V."
     }
   },
   "footer": {
@@ -200,6 +204,7 @@
       "sectionTitle": "Configuración",
       "firstLaunchMessage": "Esta es la configuración de ejemplo incluida con la aplicación. Edítala para adaptarla a tu instalación, o carga tu propio fichero config.json con los botones de abajo.",
       "firstLaunchDocLink": "Cómo configurar tu instalación →",
+      "conceptsDocLink": "Cómo afecta la sombra a los paneles →",
       "editorTitle": "Editor en línea",
       "editBtn": "Editar",
       "applyBtn": "Aplicar",

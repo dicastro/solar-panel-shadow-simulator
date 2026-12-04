@@ -68,7 +68,7 @@ export const SolarPanelConverter = {
     col: panel.col,
     peakPower: panel.peakPower,
     zones: panel.zones,
-    zonesDisposition: panel.zonesDisposition,
+    maxPowerVoltage: panel.maxPowerVoltage,
     orientation: panel.orientation,
     actualWidth: panel.renderData.actualWidth,
     actualHeight: panel.renderData.actualHeight,

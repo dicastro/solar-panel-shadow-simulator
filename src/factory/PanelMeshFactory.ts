@@ -1,10 +1,7 @@
 import * as THREE from 'three';
-import { computeBoundsTree } from 'three-mesh-bvh';
 import { SimulationPanelData, SerializedMesh } from '../types/simulation';
 import { ThreeConverter } from '../converter/ThreeConverter';
 import { ThreeUtils } from '../utils/ThreeUtils';
-
-THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 
 /**
  * Result of serialising a batch of panel frame meshes for worker transfer.
@@ -31,10 +28,8 @@ export interface PanelMeshBatch {
  * worldPosition and worldRotation (Euler order 'YXZ'), replicating exactly what
  * Three.js produces for the same mesh inside a positioned and rotated group.
  *
- * A BVH is computed on each geometry immediately so the meshes are ready for
- * ThreeUtils.serializeMesh without a separate BVH build pass. Meshes and
- * geometries are disposed after serialisation — they are ephemeral objects
- * created solely for BVH construction and typed-array extraction.
+ * Meshes and geometries are disposed after serialisation — they are ephemeral
+ * objects created solely for typed-array extraction.
  */
 export const PanelMeshFactory = {
   buildFromPanelData: (panels: SimulationPanelData[]): PanelMeshBatch => {
@@ -43,7 +38,6 @@ export const PanelMeshFactory = {
 
     for (const panel of panels) {
       const geometry = new THREE.BoxGeometry(panel.actualWidth, 0.03, panel.actualHeight);
-      geometry.computeBoundsTree();
 
       const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
       mesh.castShadow = true;
@@ -58,10 +52,8 @@ export const PanelMeshFactory = {
       mesh.matrixWorld.copy(mesh.matrix);
 
       const result = ThreeUtils.serializeMesh(mesh);
-      if (result) {
-        allMeshes.push(result.mesh);
-        allTransferables.push(...result.transferables);
-      }
+      allMeshes.push(result.mesh);
+      allTransferables.push(...result.transferables);
 
       geometry.dispose();
     }

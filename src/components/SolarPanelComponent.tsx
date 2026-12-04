@@ -4,6 +4,9 @@ import { PanelRenderData, SamplePoint } from '../types/installation';
 import { ShadowMap } from '../hooks/useShadowSampler';
 import { StringColoursUtils } from '../utils/StringColourUtils';
 
+const ZONE_COLOUR = { lit: '#1a3a6d', shaded: '#9ea6b3' };
+const POINT_COLOUR = { lit: '#ffe600', shaded: '#ff5ce1' };
+
 interface SolarPanelComponentProps {
   panelId: string;
   hasOptimizer: boolean;
@@ -11,11 +14,12 @@ interface SolarPanelComponentProps {
   renderData: PanelRenderData;
   samplePoints: readonly SamplePoint[];
   shadowMap: ShadowMap;
+  shadedZones: readonly boolean[];
 }
 
 /**
- * Renders a single solar panel: the aluminium frame, the diode-zone glass
- * planes, zone ID labels, the string colour border, and (optionally) the
+ * Renders a single solar panel: the aluminium frame, the glass planes
+ * of its zones, the panel and zone labels, the string colour border, and (optionally) the
  * sample points used for shadow detection.
  *
  * The string colour border is a rectangle rendered as edges on the front
@@ -34,6 +38,7 @@ export function SolarPanelComponent({
   renderData,
   samplePoints,
   shadowMap,
+  shadedZones,
 }: SolarPanelComponentProps) {
   const { actualWidth, actualHeight, frameColor, emissiveColor, stringColorIndex } = renderData;
   const stringColour = StringColoursUtils.getStringColour(stringColorIndex);
@@ -57,9 +62,21 @@ export function SolarPanelComponent({
         <lineBasicMaterial color={stringColour} />
       </lineSegments>
 
-      {/* Diode zones */}
+      <Text
+        position={[0, 0.035, -actualHeight / 2 + 0.08]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        fontSize={0.08}
+        color="#ffffff"
+        anchorX="center"
+        anchorY="middle"
+        depthOffset={-1}
+      >
+        {panelId}
+      </Text>
+
+      {/* Zones */}
       {renderData.zones.map((zone) => {
-        const zoneId = `${panelId}-z${zone.zoneIndex}`;
+        const isZoneShaded = shadedZones[zone.zoneIndex];
         const zonePoints = showPoints
           ? samplePoints.filter(sp => sp.zoneIndex === zone.zoneIndex)
           : [];
@@ -69,9 +86,9 @@ export function SolarPanelComponent({
             <mesh position={[zone.posX, 0.016, zone.posZ]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[zone.width, zone.height]} />
               <meshStandardMaterial
-                color="#1a3a6d"
+                color={isZoneShaded ? ZONE_COLOUR.shaded : ZONE_COLOUR.lit}
                 transparent
-                opacity={0.4}
+                opacity={isZoneShaded ? 0.75 : 0.4}
                 side={THREE.DoubleSide}
               />
             </mesh>
@@ -79,13 +96,13 @@ export function SolarPanelComponent({
             <Text
               position={[zone.posX, 0.035, zone.posZ]}
               rotation={[-Math.PI / 2, 0, 0]}
-              fontSize={Math.min(zone.width, zone.height) * 0.18}
+              fontSize={Math.min(zone.width, zone.height) * 0.3}
               color="#ffffff"
               anchorX="center"
               anchorY="middle"
               depthOffset={-1}
             >
-              {zoneId}
+              {zone.label}
             </Text>
 
             {zonePoints.map((sp) => {
@@ -96,7 +113,7 @@ export function SolarPanelComponent({
                   position={[sp.localPosition.x, sp.localPosition.y, sp.localPosition.z]}
                 >
                   <sphereGeometry args={[0.01, 8, 8]} />
-                  <meshBasicMaterial color={isShaded ? '#ff4444' : '#ccff00'} />
+                  <meshBasicMaterial color={isShaded ? POINT_COLOUR.shaded : POINT_COLOUR.lit} />
                 </mesh>
               );
             })}

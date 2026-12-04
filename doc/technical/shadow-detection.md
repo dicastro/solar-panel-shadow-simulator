@@ -30,32 +30,38 @@ Two additional optimisations:
 
 ## Sample points
 
-Each bypass-diode zone has an N×N grid of sample points in local panel space. The density N is configurable (UI default: 4 → 16 points per zone). Sample points are placed at:
+Each zone has a grid of sample points in local panel space. Its columns and rows are configured separately (1–16 each), because zones are usually much longer than they are wide. Each point sits at the centre of an equal share of its zone, so all points represent the same area and none falls on the zone border:
 
 ```
-localX = posX + (col / (N−1) − 0.5) × zoneWidth
-localZ = posZ + (row / (N−1) − 0.5) × zoneHeight
+localX = posX + ((col + 0.5) / columns − 0.5) × zoneWidth
+localZ = posZ + ((row + 0.5) / rows − 0.5) × zoneHeight
 localY = 0.02   (2 cm above panel surface)
 ```
+
+Like the zones, the point grid is defined with the panel upright and rotates with it in landscape.
+
+The default is 2 × 12, which is **one point per cell** in a panel of 144 half-cells: 6 × 24 cells divided into 3 × 2 zones. The cells of a zone are in series, so a single shaded cell limits its whole zone, and a sparser grid would miss thin shadows such as the one a row of panels casts on the bottom edge of the next.
 
 For the annual simulation, sample points are pre-transformed to world space by `SolarPanelConverter.toWorldSpaceSamplePoints()` so the worker only needs to apply the ray-cast, not a matrix multiplication, at every time step.
 
 ## Zone threshold
 
-The zone shadow threshold T (configurable, default 1) determines how many sample points must be shaded before the entire zone is considered blocked:
+The zone shadow threshold T (configurable, default 1) determines how many sample points must be shaded before the entire zone is considered shaded:
 
 ```
 isZoneShaded = shadedPointCount >= T
 ```
 
-With density 4 (16 points per zone) and threshold 4, a zone is blocked only when at least 4 of its 16 points are shaded — roughly 25% of the zone area. Higher thresholds require denser shading before a zone activates its bypass diode.
+With one point per cell, threshold 1 matches the electrical behaviour of the zone: one shaded cell is enough. A higher threshold ignores small shadows. The threshold is lowered automatically when the zone has fewer points than its value.
+
+A shaded zone receives no direct light, only diffuse light. Its effect on the panel and the string is described in [Solar production model](solar-production-model.md).
 
 ## Worker serialisation
 
-The annual simulation runs in a Web Worker. Three.js scene objects cannot be transferred directly to a worker. The geometry is serialised using:
+The annual simulation runs in a Web Worker. Three.js scene objects cannot be transferred directly to a worker, so the geometry is sent as plain typed arrays (positions, indices and world matrix):
 
-1. `MeshBVH.serialize()` — produces plain typed arrays from the BVH
+1. Walls and railings come from the live scene (`MeshFactory`)
 2. Panel frame meshes are built by `PanelMeshFactory` directly from `SimulationPanelData` for each setup, independently of the live scene
 3. All typed array buffers are zero-copy transferred via `postMessage` with the `transfer` option
 
-The worker reconstructs meshes from typed arrays using `MeshBVH.deserialize()` and standard Three.js math classes (`Vector3`, `Matrix4`, `Raycaster`), which have no DOM or WebGL dependencies.
+The worker joins all of them into a single mesh in world space, with one BVH (`ThreeUtils.mergeMeshes`). Each ray is tested once instead of once per object, which makes the simulation many times faster in scenes with many small objects, such as the balusters of a railing.

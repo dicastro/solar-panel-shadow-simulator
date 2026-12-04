@@ -3,6 +3,7 @@ import { PanelArrayConfiguration, PanelDefinition, PanelArraySettings } from '..
 import { SolarPanelFactory, ArrayOrigin } from './SolarPanelFactory';
 import { PanelOverrideResolver } from './PanelOverrideResolver';
 import { StringColourAllocator } from './StringColourAllocator';
+import { Grid } from '../types/geometry';
 
 const computeArrayOrigin = (
   arrayConfig: PanelArrayConfiguration,
@@ -54,7 +55,7 @@ export const SolarPanelArrayFactory = {
     arrayConfig: PanelArrayConfiguration,
     defaults: PanelDefinition,
     panelOverrides: PanelArraySettings[],
-    density: number,
+    density: Grid,
     centerX: number,
     centerZ: number,
     swCornerX: number,

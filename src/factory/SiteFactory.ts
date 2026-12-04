@@ -1,4 +1,4 @@
-import { Site } from '../types/installation';
+import { Inverter, Site } from '../types/installation';
 import { Config } from '../types/config';
 import { PointXZ } from '../types/geometry';
 import { PointXZUtils } from '../utils/PointXZUtils';
@@ -7,7 +7,11 @@ import { WallFactory } from './WallFactory';
 import { WallIntersectionFactory } from './WallIntersectionFactory';
 
 const DEFAULT_GROUND_ALBEDO = 0.20;
-const DEFAULT_INVERTER_EFFICIENCY = 0.97;
+const DEFAULT_INVERTER: Inverter = {
+  efficiency: 0.97,
+  mppt: 'optimistic',
+  mpptVoltageRange: [0, Infinity],
+};
 const DEFAULT_WIRING_LOSS = 0.02;
 const DEFAULT_FLOOR_COLOR = '#cccccc';
 
@@ -32,8 +36,8 @@ export const SiteFactory = {
    * Config coordinates use +Z = North. Three.js uses +Z = South, so Z is negated when
    * converting wall points to centred Three.js coordinates.
    *
-   * System-level loss parameters (groundAlbedo, inverterEfficiency, wiringLoss) default
-   * to industry-standard values when omitted from the configuration.
+   * System-level parameters (groundAlbedo, inverter, wiringLoss) default to
+   * industry-standard values when omitted from the configuration.
    */
   create: (config: Config): Site => {
     const { wallPoints, wallDefaults, railingDefaults, wallsSettings, azimuth } = config.site;
@@ -105,7 +109,7 @@ export const SiteFactory = {
       walls,
       wallIntersections,
       groundAlbedo: config.site.groundAlbedo ?? DEFAULT_GROUND_ALBEDO,
-      inverterEfficiency: config.site.inverterEfficiency ?? DEFAULT_INVERTER_EFFICIENCY,
+      inverter: { ...DEFAULT_INVERTER, ...config.site.inverter },
       wiringLoss: config.site.wiringLoss ?? DEFAULT_WIRING_LOSS,
       floorColor: config.site.floorColor ?? DEFAULT_FLOOR_COLOR,
     };

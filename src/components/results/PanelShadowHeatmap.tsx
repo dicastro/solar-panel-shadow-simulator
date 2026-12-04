@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { CSSProperties, useMemo } from 'react';
 import { LoadedSetupResult } from '../../types/results';
 import { PanelAnnualData } from '../../types/simulation';
-import { ZonesDisposition } from '../../types/config';
+import { PanelZoneUtils } from '../../utils/PanelZoneUtils';
 import { SetupColoursUtils } from '../../utils/SetupColoursUtils';
 import { StringColoursUtils } from '../../utils/StringColourUtils';
 
@@ -46,16 +46,7 @@ const zoneAvgShade = (
   return count > 0 ? total / count : 0;
 };
 
-const zoneCssLayouts = (
-  zones: number,
-  disposition: ZonesDisposition,
-): { top: string; left: string; width: string; height: string }[] =>
-  Array.from({ length: zones }, (_, i) => {
-    const pct = 100 / zones;
-    return disposition === 'horizontal'
-      ? { top: `${i * pct}%`, left: '0%', width: '100%', height: `${pct}%` }
-      : { top: '0%', left: `${i * pct}%`, width: `${pct}%`, height: '100%' };
-  });
+const toPercent = (fraction: number): string => `${fraction * 100}%`;
 
 interface PanelGroup {
   arrayIndex: number;
@@ -122,6 +113,12 @@ const computeLayout = (groups: PanelGroup[]): {
   return { cellW, cellH, pxPerMetre };
 };
 
+const heatmapLabelStyle: CSSProperties = {
+  fontSize: '0.38rem', fontFamily: 'monospace',
+  color: 'rgba(255,255,255,0.92)', textShadow: '0 0 2px rgba(0,0,0,0.8)',
+  lineHeight: 1, userSelect: 'none', whiteSpace: 'nowrap',
+};
+
 function PanelCell({ panel, month, day, cellW, cellH }: {
   panel: PanelAnnualData;
   month: number | null;
@@ -129,7 +126,7 @@ function PanelCell({ panel, month, day, cellW, cellH }: {
   cellW: number;
   cellH: number;
 }) {
-  const layouts = zoneCssLayouts(panel.zones, panel.zonesDisposition);
+  const layouts = PanelZoneUtils.layout(panel.zones, panel.orientation);
   const stringColour = StringColoursUtils.getStringColour(panel.stringColorIndex);
 
   return (
@@ -141,38 +138,31 @@ function PanelCell({ panel, month, day, cellW, cellH }: {
       }}
       title={panel.panelId}
     >
-      {layouts.map((layout, zIdx) => {
-        const fraction = zoneAvgShade(panel.zoneShadeFraction, zIdx, month, day);
+      {layouts.map(zone => {
+        const fraction = zoneAvgShade(panel.zoneShadeFraction, zone.index, month, day);
         const pct = (fraction * 100).toFixed(1);
-        const zoneId = `${panel.panelId}-z${zIdx}`;
         return (
           <div
-            key={zIdx}
+            key={zone.index}
             style={{
-              position: 'absolute', top: layout.top, left: layout.left,
-              width: layout.width, height: layout.height,
+              position: 'absolute', top: toPercent(zone.top), left: toPercent(zone.left),
+              width: toPercent(zone.width), height: toPercent(zone.height),
               background: shadeToColour(fraction), boxSizing: 'border-box',
-              borderBottom:
-                panel.zones > 1 && panel.zonesDisposition === 'horizontal' && zIdx < panel.zones - 1
-                  ? '0.5px solid rgba(0,0,0,0.12)' : undefined,
-              borderRight:
-                panel.zones > 1 && panel.zonesDisposition === 'vertical' && zIdx < panel.zones - 1
-                  ? '0.5px solid rgba(0,0,0,0.12)' : undefined,
+              border: '0.5px solid rgba(0,0,0,0.12)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
             }}
-            title={`${zoneId} — ${pct}% shaded`}
+            title={`${panel.panelId}-${zone.label} — ${pct}% shaded`}
           >
-            <span style={{
-              fontSize: '0.38rem', fontFamily: 'monospace',
-              color: 'rgba(255,255,255,0.92)', textShadow: '0 0 2px rgba(0,0,0,0.8)',
-              lineHeight: 1, userSelect: 'none', whiteSpace: 'nowrap',
-              overflow: 'hidden', textOverflow: 'clip', padding: '0 1px',
-            }}>
-              {zoneId}
-            </span>
+            <span style={heatmapLabelStyle}>{zone.label}</span>
           </div>
         );
       })}
+      <span style={{
+        ...heatmapLabelStyle,
+        position: 'absolute', top: 2, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none',
+      }}>
+        {panel.panelId}
+      </span>
     </div>
   );
 }

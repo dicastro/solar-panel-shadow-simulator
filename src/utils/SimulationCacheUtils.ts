@@ -1,6 +1,7 @@
 import { SimulationCacheKey, IrradianceSource } from '../types/simulation';
 import { Config } from '../types/config';
 import { HashUtils } from './HashUtils';
+import { Grid } from '../types/geometry';
 
 /**
  * Builds the cache key object from the five UI simulation parameters.
@@ -12,7 +13,7 @@ export const SimulationCacheUtils = {
     year: number,
     intervalMinutes: number,
     irradianceSource: IrradianceSource,
-    density: number,
+    density: Grid,
     threshold: number,
   ): SimulationCacheKey => ({
     year,
@@ -45,7 +46,7 @@ export const SimulationCacheUtils = {
         location: config.site.location,
         azimuth: config.site.azimuth,
         groundAlbedo: config.site.groundAlbedo,
-        inverterEfficiency: config.site.inverterEfficiency,
+        inverter: config.site.inverter,
         wiringLoss: config.site.wiringLoss,
         wallPoints: config.site.wallPoints,
         wallDefaults: config.site.wallDefaults,

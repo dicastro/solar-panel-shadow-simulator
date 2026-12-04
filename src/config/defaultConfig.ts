@@ -18,7 +18,11 @@ export const DEFAULT_CONFIG: Config = {
     azimuth: 0,
     timezone: 'Europe/Madrid',
     groundAlbedo: 0.20,
-    inverterEfficiency: 0.97,
+    inverter: {
+      efficiency: 0.97,
+      mppt: 'optimistic',
+      mpptVoltageRange: [50, 500],
+    },
     wiringLoss: 0.02,
     wallPoints: [
       [0, 0],
@@ -57,8 +61,8 @@ export const DEFAULT_CONFIG: Config = {
         width: 1,
         height: 2,
         peakPower: 415,
-        zones: 2,
-        zonesDisposition: 'horizontal',
+        zones: { columns: 3, rows: 2 },
+        maxPowerVoltage: 42,
         hasOptimizer: false,
         string: 'S1',
         temperatureCoefficient: -0.004,

@@ -68,6 +68,10 @@
   <h1>Configuration Guide</h1>
   <p>This guide explains every section of the <code>config.json</code> file used by the Solar Panel Shadow Simulator. You can edit the configuration directly in the app via <strong>Settings → Configuration</strong>.</p>
 
+  <div class="note">
+    <p>If zones, bypass diodes, strings or MPPT are new to you, start with the <a href="concepts-guide.en.html">concepts guide</a>.</p>
+  </div>
+
   <div class="toc">
     <h2>Contents</h2>
     <ol>
@@ -78,7 +82,7 @@
       <li><a href="#wall-defaults">Wall defaults</a></li>
       <li><a href="#wall-overrides">Per-wall overrides</a></li>
       <li><a href="#railing">Railings</a></li>
-      <li><a href="#system-losses">System-level losses</a></li>
+      <li><a href="#system-losses">Inverter and system losses</a></li>
       <li><a href="#setups">Setups</a></li>
       <li><a href="#panel-defaults">Panel defaults</a></li>
       <li><a href="#arrays">Panel arrays</a></li>
@@ -363,20 +367,28 @@
   </table>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <h2 id="system-losses">8. System-level losses</h2>
+  <h2 id="system-losses">8. Inverter and system losses</h2>
 
-  <p>These three optional fields on <code>site</code> model real-world energy losses between the panels and the grid connection point.</p>
+  <p>These optional fields on <code>site</code> describe the inverter and the energy lost between the panels and the grid connection point.</p>
 
   <pre><code>"groundAlbedo": 0.20,
-"inverterEfficiency": 0.97,
+"inverter": {
+  "efficiency": 0.97,
+  "mppt": "optimistic",
+  "mpptVoltageRange": [90, 560]
+},
 "wiringLoss": 0.02</code></pre>
 
   <table>
     <tr><th>Field</th><th>Default</th><th>Description</th></tr>
-    <tr><td><code>groundAlbedo</code></td><td>0.20</td><td>Fraction of global horizontal irradiance reflected by the ground toward the panel underside. 0.20 = concrete/asphalt. 0.25 = light gravel. 0.10 = dark roofing membrane.</td></tr>
-    <tr><td><code>inverterEfficiency</code></td><td>0.97</td><td>DC-to-AC conversion efficiency of the inverter. Typical modern string inverters: 0.96–0.98.</td></tr>
+    <tr><td><code>groundAlbedo</code></td><td>0.20</td><td>Fraction of the light reflected by the ground toward the panels. 0.20 = concrete/asphalt. 0.25 = light gravel. 0.10 = dark roofing membrane.</td></tr>
+    <tr><td><code>inverter.efficiency</code></td><td>0.97</td><td>DC-to-AC conversion efficiency of the inverter. Typical modern string inverters: 0.96–0.98.</td></tr>
+    <tr><td><code>inverter.mppt</code></td><td><code>optimistic</code></td><td>How the inverter chooses the working point of each string when there is shade. <code>optimistic</code> always finds the best one. It is the only value for now.</td></tr>
+    <tr><td><code>inverter.mpptVoltageRange</code></td><td>no limits</td><td>Minimum and maximum voltage (V) at which the MPPT works. Found on the inverter datasheet. Below the minimum, the string produces nothing.</td></tr>
     <tr><td><code>wiringLoss</code></td><td>0.02</td><td>Fraction of DC power lost in cabling between panels and inverter. Typical residential installations: 0.01–0.03.</td></tr>
   </table>
+
+  <p>The application warns you when the voltage of a string is outside the range. Each string is assumed to have its own MPPT input.</p>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="setups">9. Setups</h2>
@@ -390,6 +402,10 @@
 
   <p>Each setup has a <code>label</code> (shown in the UI and in reports), a <code>panelDefaults</code> block, and one or more <code>arrays</code>.</p>
 
+  <p>To compare different inverters, add an <code>inverter</code> object to a setup. Its fields replace those of the site's inverter, and the rest are kept:</p>
+
+  <pre><code>{ "label": "With another inverter", "inverter": { "mpptVoltageRange": [150, 425] }, ... }</code></pre>
+
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="panel-defaults">10. Panel defaults</h2>
 
@@ -399,8 +415,8 @@
   "width": 1.134,
   "height": 2.094,
   "peakPower": 415,
-  "zones": 3,
-  "zonesDisposition": "horizontal",
+  "zones": { "columns": 3, "rows": 2 },
+  "maxPowerVoltage": 42,
   "hasOptimizer": false,
   "string": "S1",
   "temperatureCoefficient": -0.0036,
@@ -412,36 +428,68 @@
     <tr><td><code>width</code></td><td>metres</td><td>Panel width as printed on the datasheet.</td></tr>
     <tr><td><code>height</code></td><td>metres</td><td>Panel height as printed on the datasheet.</td></tr>
     <tr><td><code>peakPower</code></td><td>Wp</td><td>Peak power at Standard Test Conditions (1000 W/m², 25°C).</td></tr>
-    <tr><td><code>zones</code></td><td>integer ≥ 1</td><td>Number of bypass-diode zones. Most residential panels have 2 or 3 zones.</td></tr>
-    <tr><td><code>zonesDisposition</code></td><td><code>horizontal</code> / <code>vertical</code></td><td>How zones are split across the panel face. <code>horizontal</code> = stacked top-to-bottom (most common). <code>vertical</code> = side by side.</td></tr>
-    <tr><td><code>hasOptimizer</code></td><td>boolean</td><td>Whether each panel has a DC power optimizer (e.g. SolarEdge). Optimizers remove the string mismatch penalty but add a small 10 % gain cap removal.</td></tr>
-    <tr><td><code>string</code></td><td>string</td><td>Identifier of the string this panel belongs to. All panels in the same string share the same series current constraint. Example: <code>"S1"</code>, <code>"S2"</code>.</td></tr>
+    <tr><td><code>zones</code></td><td><code>columns</code> and <code>rows</code></td><td>Electrical zones of the panel. See <a href="#zones">Zones</a>.</td></tr>
+    <tr><td><code>maxPowerVoltage</code></td><td>volts</td><td>Voltage at maximum power, usually shown as Vmp on the datasheet.</td></tr>
+    <tr><td><code>hasOptimizer</code></td><td>boolean</td><td>Whether each panel has a power optimizer. With it, the panel works at its own best current, whatever the rest of the string does.</td></tr>
+    <tr><td><code>string</code></td><td>string</td><td>Identifier of the string this panel belongs to. Panels in the same string are connected in series. Example: <code>"S1"</code>, <code>"S2"</code>.</td></tr>
     <tr><td><code>temperatureCoefficient</code></td><td>/°C</td><td>Relative change in peak power per degree above 25°C. Found on the datasheet as Pmax temperature coefficient. Typical value: −0.004 /°C. Default when omitted: −0.004.</td></tr>
     <tr><td><code>noct</code></td><td>°C</td><td>Nominal Operating Cell Temperature. Found on the datasheet. Used to estimate cell temperature from ambient temperature and irradiance. Default when omitted: 45.</td></tr>
   </table>
 
-  <h3>Zones and bypass diodes</h3>
+  <h3 id="zones">Zones</h3>
 
-  <p>A bypass diode protects one zone. When a zone is fully shaded, its diode activates and that zone produces zero power, but the rest of the panel continues. The simulation counts how many sample points in each zone are shaded and applies a configurable threshold to decide whether the zone is considered blocked.</p>
+  <p>Zones describe how the cells of the panel are wired, and decide how much it loses when part of it is in shade. They are defined with the panel upright:</p>
+  <ul>
+    <li><code>columns</code>: number of bypass diodes, usually 3. The datasheet shows it in the junction box section.</li>
+    <li><code>rows</code>: 1 in full-cell panels and 2 in half-cut panels. Panels with 120, 132 or 144 cells are usually half-cut.</li>
+  </ul>
 
-  <p><code>zonesDisposition: "horizontal"</code> is the most common layout — the panel is divided into horizontal bands running across its width. This matches how most panels are physically wired with bypass diodes.</p>
+  <div class="figure">
+    <svg viewBox="0 0 520 206" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:520px;display:block;margin:0 auto">
+      <text x="70" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">Full-cell</text>
+      <text x="70" y="192" text-anchor="middle" font-size="11" fill="#666">3 columns, 1 row</text>
+      <text x="220" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">Half-cut</text>
+      <text x="220" y="192" text-anchor="middle" font-size="11" fill="#666">3 columns, 2 rows</text>
+      <text x="410" y="16" text-anchor="middle" font-size="12.5" fill="#2e7d32" font-weight="bold">Half-cut, landscape</text>
+      <text x="410" y="192" text-anchor="middle" font-size="11" fill="#666">3 columns, 2 rows</text>
+      <rect x="34" y="29" width="22.7" height="138" fill="#1a3a6d" />
+      <text x="45.3" y="101.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A1</text>
+      <rect x="58.7" y="29" width="22.7" height="138" fill="#1a3a6d" />
+      <text x="70" y="101.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B1</text>
+      <rect x="83.3" y="29" width="22.7" height="138" fill="#1a3a6d" />
+      <text x="94.7" y="101.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C1</text>
+      <rect x="33" y="28" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="184" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="195.3" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A1</text>
+      <rect x="184" y="99" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="195.3" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A2</text>
+      <rect x="208.7" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="220" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B1</text>
+      <rect x="208.7" y="99" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="220" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B2</text>
+      <rect x="233.3" y="29" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="244.7" y="66.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C1</text>
+      <rect x="233.3" y="99" width="22.7" height="68" fill="#1a3a6d" />
+      <text x="244.7" y="136.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C2</text>
+      <rect x="183" y="28" width="74" height="140" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="341" y="95" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="375" y="110" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A1</text>
+      <rect x="411" y="95" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="445" y="110" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">A2</text>
+      <rect x="341" y="119.7" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="375" y="134.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B1</text>
+      <rect x="411" y="119.7" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="445" y="134.7" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">B2</text>
+      <rect x="341" y="144.3" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="375" y="159.3" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C1</text>
+      <rect x="411" y="144.3" width="68" height="22.7" fill="#1a3a6d" />
+      <text x="445" y="159.3" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">C2</text>
+      <rect x="340" y="94" width="140" height="74" fill="none" stroke="#555" stroke-width="1.5"/>
+    </svg>
+    <p class="svg-caption">Zones rotate with the panel when the array is in landscape</p>
+  </div>
 
-  <svg viewBox="0 0 400 160" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:400px;display:block;margin:16px auto">
-    <rect x="20" y="10" width="160" height="140" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-    <line x1="20" y1="57" x2="180" y2="57" stroke="#2e7d32" stroke-width="1" stroke-dasharray="4,3"/>
-    <line x1="20" y1="103" x2="180" y2="103" stroke="#2e7d32" stroke-width="1" stroke-dasharray="4,3"/>
-    <text x="100" y="38" text-anchor="middle" font-size="11" fill="#2e7d32">Zone 0</text>
-    <text x="100" y="84" text-anchor="middle" font-size="11" fill="#2e7d32">Zone 1</text>
-    <text x="100" y="130" text-anchor="middle" font-size="11" fill="#2e7d32">Zone 2</text>
-    <text x="100" y="155" text-anchor="middle" font-size="9" fill="#888">horizontal, 3 zones</text>
-    <rect x="230" y="10" width="160" height="140" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-    <line x1="283" y1="10" x2="283" y2="150" stroke="#2e7d32" stroke-width="1" stroke-dasharray="4,3"/>
-    <line x1="337" y1="10" x2="337" y2="150" stroke="#2e7d32" stroke-width="1" stroke-dasharray="4,3"/>
-    <text x="256" y="84" text-anchor="middle" font-size="11" fill="#2e7d32">Z0</text>
-    <text x="310" y="84" text-anchor="middle" font-size="11" fill="#2e7d32">Z1</text>
-    <text x="364" y="84" text-anchor="middle" font-size="11" fill="#2e7d32">Z2</text>
-    <text x="310" y="155" text-anchor="middle" font-size="9" fill="#888">vertical, 3 zones</text>
-  </svg>
+  <p>The letter of each zone is its column and the number is its part. The <a href="concepts-guide.en.html#zones">concepts guide</a> explains what each one does.</p>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="arrays">11. Panel arrays</h2>
@@ -473,7 +521,7 @@
     <tr><td><code>orientation</code></td><td><code>portrait</code> / <code>landscape</code></td><td>Whether panels are mounted taller-than-wide or wider-than-tall. Optional; defaults to <code>portrait</code>.</td></tr>
   </table>
 
-  <p>Array-level overrides — <code>width</code>, <code>height</code>, <code>peakPower</code>, <code>zones</code>, <code>zonesDisposition</code>, <code>hasOptimizer</code>, <code>string</code>, <code>temperatureCoefficient</code>, <code>noct</code> — can all be set directly on the array object to override the setup's <code>panelDefaults</code>.</p>
+  <p>Array-level overrides — <code>width</code>, <code>height</code>, <code>peakPower</code>, <code>zones</code>, <code>maxPowerVoltage</code>, <code>hasOptimizer</code>, <code>string</code>, <code>temperatureCoefficient</code>, <code>noct</code> — can all be set directly on the array object to override the setup's <code>panelDefaults</code>.</p>
 
   <h3>Example: two arrays on different strings</h3>
 
@@ -522,7 +570,7 @@
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="full-example">13. Full example</h2>
 
-  <p>A complete configuration for a real-world style installation: rectangular 5m × 8m terrace in Madrid, one panel array of 2 rows × 4 columns, South-facing, 20° inclination, 415 Wp panels with 3 horizontal bypass zones.</p>
+  <p>A complete configuration for a real-world style installation: rectangular 5m × 8m terrace in Madrid, one panel array of 2 rows × 4 columns, South-facing, 20° inclination, 415 Wp half-cut panels.</p>
 
   <pre><code>{
   "site": {
@@ -530,7 +578,11 @@
     "azimuth": 0,
     "timezone": "Europe/Madrid",
     "groundAlbedo": 0.20,
-    "inverterEfficiency": 0.97,
+    "inverter": {
+      "efficiency": 0.97,
+      "mppt": "optimistic",
+      "mpptVoltageRange": [90, 560]
+    },
     "wiringLoss": 0.02,
     "wallPoints": [
       [0, 0], [5, 0], [5, 8], [0, 8]
@@ -557,8 +609,8 @@
         "width": 1.134,
         "height": 2.094,
         "peakPower": 415,
-        "zones": 3,
-        "zonesDisposition": "horizontal",
+        "zones": { "columns": 3, "rows": 2 },
+        "maxPowerVoltage": 42,
         "hasOptimizer": false,
         "string": "S1",
         "temperatureCoefficient": -0.0036,

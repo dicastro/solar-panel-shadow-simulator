@@ -4,6 +4,7 @@ import { PanelSetupConfiguration } from '../types/config';
 import { SolarPanelArrayFactory } from './SolarPanelArrayFactory';
 import { SamplePointFactory } from './SamplePointFactory';
 import { StringColourAllocator } from './StringColourAllocator';
+import { Grid } from '../types/geometry';
 
 const deriveSetupId = (label: string, index: number): string => {
   const normalised = label
@@ -29,7 +30,7 @@ export const PanelSetupFactory = {
     setupConfig: PanelSetupConfiguration,
     setupIndex: number,
     site: Site,
-    density: number,
+    density: Grid,
   ): PanelSetup => {
     const allocator = new StringColourAllocator();
 
@@ -55,13 +56,14 @@ export const PanelSetupFactory = {
     return {
       id: deriveSetupId(setupConfig.label, setupIndex),
       label: setupConfig.label,
+      inverter: { ...site.inverter, ...setupConfig.inverter },
       panelArrays,
     };
   },
 
   rebuildSamplePoints: (
     existing: PanelSetup,
-    density: number,
+    density: Grid,
   ): PanelSetup => {
     const panelArrays: SolarPanelArray[] = existing.panelArrays.map(pa => ({
       ...pa,
@@ -69,19 +71,13 @@ export const PanelSetupFactory = {
         ...panel,
         samplePoints: SamplePointFactory.createForPanel(
           panel.id,
-          panel.renderData.actualWidth,
-          panel.renderData.actualHeight,
-          panel.zones,
-          panel.zonesDisposition,
+          panel.renderData.zones,
+          panel.orientation,
           density,
         ),
       })),
     }));
 
-    return {
-      id: existing.id,
-      label: existing.label,
-      panelArrays,
-    };
+    return { ...existing, panelArrays };
   },
 };

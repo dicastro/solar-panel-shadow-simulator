@@ -56,12 +56,16 @@
   <h1>Guía de simulación anual</h1>
   <p>Esta guía explica cómo funciona la simulación anual, qué significa cada parámetro y cómo interpretar los resultados.</p>
 
+  <div class="note">
+    <p>Si las zonas, los diodos de bypass, los strings o el MPPT son nuevos para ti, empieza por la <a href="concepts-guide.es.html">guía de conceptos</a>.</p>
+  </div>
+
   <div class="toc">
     <h2>Contenido</h2>
     <ol>
       <li><a href="#what-it-does">Qué hace la simulación anual</a></li>
       <li><a href="#irradiance-models">Modelo geométrico vs Open-Meteo</a></li>
-      <li><a href="#sample-points">Puntos NxN por zona</a></li>
+      <li><a href="#sample-points">Puntos de muestreo por zona</a></li>
       <li><a href="#threshold">Umbral de sombra de zona</a></li>
       <li><a href="#parameters">Parámetros y sus implicaciones</a></li>
       <li><a href="#parallel">Cálculo en paralelo</a></li>
@@ -76,7 +80,7 @@
   <ol>
     <li>Calcula la posición del sol (altitud y acimut) a partir de las coordenadas GPS de la instalación.</li>
     <li>Lanza rayos desde los puntos de muestreo de cada panel hacia el sol para detectar qué zonas están en sombra por muros, barandillas u otros paneles.</li>
-    <li>Calcula la potencia producida por cada panel teniendo en cuenta los diodos de bypass, las pérdidas por desajuste de string, los optimizadores CC y, cuando hay datos meteorológicos disponibles, la irradiancia real y la temperatura.</li>
+    <li>Calcula la potencia producida por cada panel teniendo en cuenta los diodos de bypass, los strings, el inversor, los optimizadores y, cuando hay datos meteorológicos disponibles, la irradiancia real y la temperatura.</li>
     <li>Acumula la energía (kWh) por panel y por hora del año.</li>
   </ol>
 
@@ -100,7 +104,7 @@
     </tr>
     <tr>
       <td>Precisión meteorológica</td>
-      <td>Asume cielo despejado constante — sobreestima en días nublados</td>
+      <td>Asume cielo despejado todo el año — sobreestima bastante la producción</td>
       <td>Usa DNI, DHI y temperatura horarios históricos reales</td>
     </tr>
     <tr>
@@ -115,7 +119,7 @@
     </tr>
     <tr>
       <td>Mejor para</td>
-      <td>Comparación rápida de layouts, estimaciones del año en curso</td>
+      <td>Comparar disposiciones</td>
       <td>Estimaciones de producción anual realistas</td>
     </tr>
   </table>
@@ -127,165 +131,148 @@
   <p>Open-Meteo proporciona valores de irradiancia con resolución horaria. Interpolar entre horas introduciría errores, por lo que el intervalo mínimo está fijado en 1 hora cuando se usa Open-Meteo. El modelo geométrico no tiene esa limitación — la posición del sol se puede calcular en cualquier instante, por lo que los intervalos de 15 y 30 minutos están disponibles.</p>
 
   <h3>Cómo se usan los datos de Open-Meteo</h3>
-  <p>Cuando se selecciona Open-Meteo, la simulación descarga la Irradiancia Normal Directa (DNI), la Irradiancia Horizontal Difusa (DHI) y la temperatura ambiente horarias para el año completo. El simulador calcula entonces la irradiancia en el Plano del Array (POA) — la irradiancia real que incide sobre la superficie inclinada del panel — combinando los componentes directo, difuso de cielo y reflejado por el suelo. También se aplica una corrección por temperatura: las células calientes pierden eficiencia y las frías la ganan ligeramente.</p>
+  <p>Cuando se selecciona Open-Meteo, la simulación descarga la Irradiancia Normal Directa (DNI), la Irradiancia Horizontal Difusa (DHI) y la temperatura ambiente horarias para el año completo. El simulador calcula entonces la irradiancia en el Plano del Array (POA) — la irradiancia real que incide sobre la superficie inclinada del panel — combinando los componentes directo, difuso de cielo y reflejado por el suelo. Las sombras solo bloquean el directo. También se aplica una corrección por temperatura: las células calientes pierden eficiencia y las frías la ganan ligeramente.</p>
 
   <div class="note">
     <p>Los datos de Open-Meteo se guardan en caché local tras la primera descarga. Volver a ejecutar la simulación con la misma ubicación y año no realizará otra petición de red.</p>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <h2 id="sample-points">3. Puntos NxN por zona</h2>
+  <h2 id="sample-points">3. Puntos de muestreo por zona</h2>
 
-  <p>Cada zona de diodo de bypass de un panel se muestrea con una cuadrícula NxN de puntos. Desde cada punto se lanza un rayo hacia el sol. Cuantos más puntos haya, más precisamente detectará la simulación la sombra parcial dentro de una zona.</p>
+  <p>Para saber si una zona está en sombra, el simulador lanza un rayo hacia el sol desde varios de sus puntos. Tú eliges cuántos puntos tiene cada zona a lo ancho y a lo largo del panel.</p>
 
-  <div class="figure-row">
-    <div class="figure">
-      <svg viewBox="0 0 140 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="120" height="180" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-        <line x1="10" y1="100" x2="130" y2="100" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5,4"/>
-        <circle cx="45" cy="45" r="9" fill="#4caf50"/>
-        <circle cx="95" cy="45" r="9" fill="#4caf50"/>
-        <circle cx="45" cy="82" r="9" fill="#4caf50"/>
-        <circle cx="95" cy="82" r="9" fill="#4caf50"/>
-        <circle cx="45" cy="118" r="9" fill="#4caf50"/>
-        <circle cx="95" cy="118" r="9" fill="#4caf50"/>
-        <circle cx="45" cy="155" r="9" fill="#4caf50"/>
-        <circle cx="95" cy="155" r="9" fill="#4caf50"/>
-        <text x="70" y="204" text-anchor="middle" font-size="12" fill="#333">N=2 (4 pts/zona)</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">N=2: 4 puntos de muestreo por zona</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 140 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="120" height="180" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-        <line x1="10" y1="100" x2="130" y2="100" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5,4"/>
-        <circle cx="30" cy="28" r="5" fill="#4caf50"/><circle cx="56" cy="28" r="5" fill="#4caf50"/><circle cx="84" cy="28" r="5" fill="#4caf50"/><circle cx="110" cy="28" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="50" r="5" fill="#4caf50"/><circle cx="56" cy="50" r="5" fill="#4caf50"/><circle cx="84" cy="50" r="5" fill="#4caf50"/><circle cx="110" cy="50" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="72" r="5" fill="#4caf50"/><circle cx="56" cy="72" r="5" fill="#4caf50"/><circle cx="84" cy="72" r="5" fill="#4caf50"/><circle cx="110" cy="72" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="93" r="5" fill="#4caf50"/><circle cx="56" cy="93" r="5" fill="#4caf50"/><circle cx="84" cy="93" r="5" fill="#4caf50"/><circle cx="110" cy="93" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="114" r="5" fill="#4caf50"/><circle cx="56" cy="114" r="5" fill="#4caf50"/><circle cx="84" cy="114" r="5" fill="#4caf50"/><circle cx="110" cy="114" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="135" r="5" fill="#4caf50"/><circle cx="56" cy="135" r="5" fill="#4caf50"/><circle cx="84" cy="135" r="5" fill="#4caf50"/><circle cx="110" cy="135" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="156" r="5" fill="#4caf50"/><circle cx="56" cy="156" r="5" fill="#4caf50"/><circle cx="84" cy="156" r="5" fill="#4caf50"/><circle cx="110" cy="156" r="5" fill="#4caf50"/>
-        <circle cx="30" cy="178" r="5" fill="#4caf50"/><circle cx="56" cy="178" r="5" fill="#4caf50"/><circle cx="84" cy="178" r="5" fill="#4caf50"/><circle cx="110" cy="178" r="5" fill="#4caf50"/>
-        <text x="70" y="204" text-anchor="middle" font-size="12" fill="#333">N=4 (16 pts/zona)</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">N=4: 16 puntos de muestreo por zona (por defecto)</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 140 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="120" height="180" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-        <line x1="10" y1="100" x2="130" y2="100" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5,4"/>
-        <g fill="#4caf50">
-          <circle cx="22" cy="17" r="3"/><circle cx="36" cy="17" r="3"/><circle cx="50" cy="17" r="3"/><circle cx="64" cy="17" r="3"/><circle cx="78" cy="17" r="3"/><circle cx="92" cy="17" r="3"/><circle cx="106" cy="17" r="3"/><circle cx="120" cy="17" r="3"/>
-          <circle cx="22" cy="28" r="3"/><circle cx="36" cy="28" r="3"/><circle cx="50" cy="28" r="3"/><circle cx="64" cy="28" r="3"/><circle cx="78" cy="28" r="3"/><circle cx="92" cy="28" r="3"/><circle cx="106" cy="28" r="3"/><circle cx="120" cy="28" r="3"/>
-          <circle cx="22" cy="39" r="3"/><circle cx="36" cy="39" r="3"/><circle cx="50" cy="39" r="3"/><circle cx="64" cy="39" r="3"/><circle cx="78" cy="39" r="3"/><circle cx="92" cy="39" r="3"/><circle cx="106" cy="39" r="3"/><circle cx="120" cy="39" r="3"/>
-          <circle cx="22" cy="50" r="3"/><circle cx="36" cy="50" r="3"/><circle cx="50" cy="50" r="3"/><circle cx="64" cy="50" r="3"/><circle cx="78" cy="50" r="3"/><circle cx="92" cy="50" r="3"/><circle cx="106" cy="50" r="3"/><circle cx="120" cy="50" r="3"/>
-          <circle cx="22" cy="61" r="3"/><circle cx="36" cy="61" r="3"/><circle cx="50" cy="61" r="3"/><circle cx="64" cy="61" r="3"/><circle cx="78" cy="61" r="3"/><circle cx="92" cy="61" r="3"/><circle cx="106" cy="61" r="3"/><circle cx="120" cy="61" r="3"/>
-          <circle cx="22" cy="72" r="3"/><circle cx="36" cy="72" r="3"/><circle cx="50" cy="72" r="3"/><circle cx="64" cy="72" r="3"/><circle cx="78" cy="72" r="3"/><circle cx="92" cy="72" r="3"/><circle cx="106" cy="72" r="3"/><circle cx="120" cy="72" r="3"/>
-          <circle cx="22" cy="83" r="3"/><circle cx="36" cy="83" r="3"/><circle cx="50" cy="83" r="3"/><circle cx="64" cy="83" r="3"/><circle cx="78" cy="83" r="3"/><circle cx="92" cy="83" r="3"/><circle cx="106" cy="83" r="3"/><circle cx="120" cy="83" r="3"/>
-          <circle cx="22" cy="94" r="3"/><circle cx="36" cy="94" r="3"/><circle cx="50" cy="94" r="3"/><circle cx="64" cy="94" r="3"/><circle cx="78" cy="94" r="3"/><circle cx="92" cy="94" r="3"/><circle cx="106" cy="94" r="3"/><circle cx="120" cy="94" r="3"/>
-          <circle cx="22" cy="107" r="3"/><circle cx="36" cy="107" r="3"/><circle cx="50" cy="107" r="3"/><circle cx="64" cy="107" r="3"/><circle cx="78" cy="107" r="3"/><circle cx="92" cy="107" r="3"/><circle cx="106" cy="107" r="3"/><circle cx="120" cy="107" r="3"/>
-          <circle cx="22" cy="118" r="3"/><circle cx="36" cy="118" r="3"/><circle cx="50" cy="118" r="3"/><circle cx="64" cy="118" r="3"/><circle cx="78" cy="118" r="3"/><circle cx="92" cy="118" r="3"/><circle cx="106" cy="118" r="3"/><circle cx="120" cy="118" r="3"/>
-          <circle cx="22" cy="129" r="3"/><circle cx="36" cy="129" r="3"/><circle cx="50" cy="129" r="3"/><circle cx="64" cy="129" r="3"/><circle cx="78" cy="129" r="3"/><circle cx="92" cy="129" r="3"/><circle cx="106" cy="129" r="3"/><circle cx="120" cy="129" r="3"/>
-          <circle cx="22" cy="140" r="3"/><circle cx="36" cy="140" r="3"/><circle cx="50" cy="140" r="3"/><circle cx="64" cy="140" r="3"/><circle cx="78" cy="140" r="3"/><circle cx="92" cy="140" r="3"/><circle cx="106" cy="140" r="3"/><circle cx="120" cy="140" r="3"/>
-          <circle cx="22" cy="151" r="3"/><circle cx="36" cy="151" r="3"/><circle cx="50" cy="151" r="3"/><circle cx="64" cy="151" r="3"/><circle cx="78" cy="151" r="3"/><circle cx="92" cy="151" r="3"/><circle cx="106" cy="151" r="3"/><circle cx="120" cy="151" r="3"/>
-          <circle cx="22" cy="162" r="3"/><circle cx="36" cy="162" r="3"/><circle cx="50" cy="162" r="3"/><circle cx="64" cy="162" r="3"/><circle cx="78" cy="162" r="3"/><circle cx="92" cy="162" r="3"/><circle cx="106" cy="162" r="3"/><circle cx="120" cy="162" r="3"/>
-          <circle cx="22" cy="173" r="3"/><circle cx="36" cy="173" r="3"/><circle cx="50" cy="173" r="3"/><circle cx="64" cy="173" r="3"/><circle cx="78" cy="173" r="3"/><circle cx="92" cy="173" r="3"/><circle cx="106" cy="173" r="3"/><circle cx="120" cy="173" r="3"/>
-          <circle cx="22" cy="184" r="3"/><circle cx="36" cy="184" r="3"/><circle cx="50" cy="184" r="3"/><circle cx="64" cy="184" r="3"/><circle cx="78" cy="184" r="3"/><circle cx="92" cy="184" r="3"/><circle cx="106" cy="184" r="3"/><circle cx="120" cy="184" r="3"/>
-        </g>
-        <text x="70" y="204" text-anchor="middle" font-size="12" fill="#333">N=8 (64 pts/zona)</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">N=8: 64 puntos de muestreo por zona (alta precisión)</p>
-    </div>
+  <p>Una sola célula en sombra limita toda su zona, así que tiene que haber suficientes puntos para no pasar por alto las sombras finas:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 420 246" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:420px;display:block;margin:0 auto">
+      <rect x="76" y="11" width="58" height="178" fill="#1a3a6d" />
+      <rect x="75" y="10" width="60" height="180" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="75" y="175.6" width="60" height="14.4" fill="#000" opacity="0.6"/>
+      <circle cx="90" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="167.5" r="4" fill="#ffe600"/>
+      <text x="105" y="212" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">2 × 4 puntos</text>
+      <text x="105" y="232" text-anchor="middle" font-size="12" fill="#666">La sombra no se detecta</text>
+      <rect x="286" y="11" width="58" height="178" fill="#9ea6b3" />
+      <rect x="285" y="10" width="60" height="180" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="285" y="175.6" width="60" height="14.4" fill="#000" opacity="0.6"/>
+      <circle cx="300" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="182.5" r="4" fill="#ff5ce1"/>
+      <circle cx="330" cy="182.5" r="4" fill="#ff5ce1"/>
+      <text x="315" y="212" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">2 × 12 puntos</text>
+      <text x="315" y="232" text-anchor="middle" font-size="12" fill="#a3217f">La sombra se detecta</text>
+    </svg>
+    <p class="svg-caption">La misma zona, con una sombra fina en el borde de abajo</p>
   </div>
 
-  <p>Un N mayor detecta con más precisión los límites de sombra — la sombra de una chimenea fina que atraviesa una zona en ángulo se detecta correctamente con N=8 pero podría pasarse por alto o exagerarse con N=2. Sin embargo, el número de rayos crece como N², por lo que doblar N cuadruplica el tiempo de cálculo. El valor por defecto N=4 (16 puntos por zona) es un buen equilibrio para la mayoría de instalaciones.</p>
+  <p>Lo mejor es <strong>un punto por célula</strong>. Más puntos añaden tiempo, pero no precisión:</p>
+
+  <table>
+    <tr><th>Panel</th><th>Puntos por zona</th></tr>
+    <tr><td>144 medias células o 72 células completas</td><td>2 × 12 (por defecto)</td></tr>
+    <tr><td>132 medias células</td><td>2 × 11</td></tr>
+    <tr><td>120 medias células o 60 células completas</td><td>2 × 10</td></tr>
+  </table>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="threshold">4. Umbral de sombra de zona</h2>
 
-  <p>El umbral T define cuántos puntos de muestreo deben estar en sombra para que se considere toda la zona como bloqueada y su diodo de bypass se active. Permite controlar la sensibilidad ante la sombra parcial.</p>
+  <p>El umbral es el número de puntos en sombra a partir del cual se considera que toda la zona está en sombra.</p>
 
-  <div class="figure-row">
-    <div class="figure">
-      <svg viewBox="0 0 200 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="180" height="180" rx="6" fill="#dcedc8" stroke="#2e7d32" stroke-width="2"/>
-        <circle cx="38"  cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="80"  cy="38"  r="10" fill="#4caf50"/>
-        <circle cx="122" cy="38"  r="10" fill="#4caf50"/>
-        <circle cx="162" cy="38"  r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="122" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="162" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="162" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="162" r="10" fill="#4caf50"/>
-        <text x="100" y="202" text-anchor="middle" font-size="13" fill="#c62828" font-weight="bold">Zona BLOQUEADA</text>
-        <text x="100" y="220" text-anchor="middle" font-size="11" fill="#555">Umbral=1. en sombra=1</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">T=1: cualquier punto en sombra bloquea la zona (máxima sensibilidad)</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 200 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="180" height="180" rx="6" fill="#dcedc8" stroke="#2e7d32" stroke-width="2"/>
-        <circle cx="38"  cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="80"  cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="122" cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="162" cy="38"  r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="122" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="162" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="162" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="162" r="10" fill="#4caf50"/>
-        <text x="100" y="202" text-anchor="middle" font-size="13" fill="#2e7d32" font-weight="bold">Zona OK</text>
-        <text x="100" y="220" text-anchor="middle" font-size="11" fill="#555">Umbral=4. en sombra=3</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">T=4: 3 puntos en sombra — zona todavía activa</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 200 230" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="10" y="10" width="180" height="180" rx="6" fill="#dcedc8" stroke="#2e7d32" stroke-width="2"/>
-        <circle cx="38"  cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="80"  cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="122" cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="162" cy="38"  r="10" fill="#ff4444"/>
-        <circle cx="38"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="122" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="162" cy="80"  r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="122" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="122" r="10" fill="#4caf50"/>
-        <circle cx="38"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="80"  cy="162" r="10" fill="#4caf50"/>
-        <circle cx="122" cy="162" r="10" fill="#4caf50"/>
-        <circle cx="162" cy="162" r="10" fill="#4caf50"/>
-        <text x="100" y="202" text-anchor="middle" font-size="13" fill="#c62828" font-weight="bold">Zona BLOQUEADA</text>
-        <text x="100" y="220" text-anchor="middle" font-size="11" fill="#555">Umbral=4. en sombra=4</text>
-      </svg>
-      <p class="svg-caption" style="margin-top:4px">T=4: exactamente 4 puntos en sombra — zona bloqueada</p>
-    </div>
+  <div class="figure">
+    <svg viewBox="0 0 420 246" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:420px;display:block;margin:0 auto">
+      <rect x="76" y="11" width="58" height="178" fill="#9ea6b3" />
+      <rect x="75" y="10" width="60" height="180" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="75" y="175.6" width="60" height="14.4" fill="#000" opacity="0.6"/>
+      <circle cx="90" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="120" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="90" cy="182.5" r="4" fill="#ff5ce1"/>
+      <circle cx="120" cy="182.5" r="4" fill="#ff5ce1"/>
+      <text x="105" y="212" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">Umbral 1</text>
+      <text x="105" y="232" text-anchor="middle" font-size="12" fill="#a3217f">2 puntos: zona en sombra</text>
+      <rect x="286" y="11" width="58" height="178" fill="#1a3a6d" />
+      <rect x="285" y="10" width="60" height="180" fill="none" stroke="#555" stroke-width="1.5"/>
+      <rect x="285" y="175.6" width="60" height="14.4" fill="#000" opacity="0.6"/>
+      <circle cx="300" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="17.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="32.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="47.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="62.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="77.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="92.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="107.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="122.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="137.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="152.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="330" cy="167.5" r="4" fill="#ffe600"/>
+      <circle cx="300" cy="182.5" r="4" fill="#ff5ce1"/>
+      <circle cx="330" cy="182.5" r="4" fill="#ff5ce1"/>
+      <text x="315" y="212" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">Umbral 3</text>
+      <text x="315" y="232" text-anchor="middle" font-size="12" fill="#666">2 puntos: sombra ignorada</text>
+    </svg>
+    <p class="svg-caption">La misma sombra con dos umbrales</p>
   </div>
 
-  <p>Un umbral de 1 significa que la zona se activa en cuanto cualquier punto queda en sombra — sensibilidad máxima ante sombras finas. Un umbral mayor requiere una sombra más extensa antes de que el diodo se active, lo que modela el comportamiento real del diodo de bypass de forma más conservadora. El umbral por defecto de 1 da la estimación de producción más pesimista (más segura).</p>
+  <p>Con un punto por célula, el umbral por defecto, 1, es el más cercano a la realidad. Uno mayor ignora las sombras pequeñas y da una estimación más optimista.</p>
 
-  <div class="note">
-    <p>El umbral máximo es NxN (todos los puntos de la zona). Fijarlo al máximo significa que una zona solo se considera bloqueada cuando absolutamente todos los puntos de muestreo están en sombra.</p>
-  </div>
+  <p>Una zona en sombra pierde la luz directa del sol, pero sigue recibiendo luz difusa. La <a href="concepts-guide.es.html#half-cut">guía de conceptos</a> explica cómo afecta al panel y a su string.</p>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="parameters">5. Parámetros y sus implicaciones</h2>
@@ -300,7 +287,7 @@
     </tr>
     <tr>
       <td><strong>Total puntos de muestreo</strong></td>
-      <td>Total zonas de todos los paneles × N²</td>
+      <td>Total zonas de todos los paneles × puntos por zona</td>
       <td>Más puntos → detección de sombra más fina → más rayos que lanzar</td>
     </tr>
     <tr>
@@ -317,9 +304,9 @@
 
   <p>Orientación práctica:</p>
   <ul>
-    <li><strong>Comparación rápida</strong>: N=4, intervalo=60 min. Se ejecuta en segundos o pocos minutos.</li>
-    <li><strong>Análisis detallado</strong>: N=4 o N=6, intervalo=30 min. Notablemente más lento pero viable.</li>
-    <li><strong>Alta precisión</strong>: N=8, intervalo=15 min. Puede tardar muchos minutos; usar solo cuando sea necesario.</li>
+    <li><strong>Estimación realista</strong>: Open-Meteo, un punto por célula.</li>
+    <li><strong>Comparación rápida</strong>: modelo geométrico, intervalo de 1 h. Con menos puntos por zona va más rápido, pero puede pasar por alto las sombras finas.</li>
+    <li><strong>Curvas más suaves</strong>: modelo geométrico, intervalo de 15 o 30 min. Tarda entre dos y cuatro veces más.</li>
   </ul>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -330,7 +317,7 @@
   <p>En el panel de simulación aparecen barras de progreso — una por cada setup en cálculo activo — con el porcentaje en tiempo real y el tiempo estimado restante. El ETA se vuelve preciso a partir del 5% del cálculo completado.</p>
 
   <div class="note">
-    <p>La simulación se ejecuta íntegramente dentro de tu navegador. No se envía ningún dato a ningún servidor. Cerrar la pestaña del navegador o navegar a otra página interrumpirá el cálculo.</p>
+    <p>La simulación se ejecuta íntegramente dentro de tu navegador. Lo único que se envía fuera son las coordenadas de la instalación, a Open-Meteo, cuando eliges sus datos meteorológicos. Cerrar la pestaña del navegador o navegar a otra página interrumpirá el cálculo.</p>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->

@@ -17,7 +17,7 @@ const buildGroupLabel = (g: SimulationGroup, t: TFunction): string =>
     year: g.year,
     interval: g.intervalMinutes,
     irradiance: t(`simulationResultsPanel.irradiance_${g.irradianceSource}` as any),
-    samplingCode: `${g.density * g.density}p${g.threshold}t`,
+    samplingCode: `${g.density.columns}x${g.density.rows}p${g.threshold}t`,
   });
 
 /**

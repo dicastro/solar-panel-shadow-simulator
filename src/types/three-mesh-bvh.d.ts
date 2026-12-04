@@ -7,8 +7,7 @@ declare module 'three' {
     /**
      * Typed as MeshBVH — the concrete class assigned by computeBoundsTree().
      * three-mesh-bvh internally declares this as the narrower GeometryBVH
-     * interface, but the runtime object is always a full MeshBVH instance,
-     * which is required for serialisation via MeshBVH.serialize().
+     * interface, but the runtime object is always a full MeshBVH instance.
      */
     boundsTree?: MeshBVH;
   }

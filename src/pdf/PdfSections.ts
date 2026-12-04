@@ -49,7 +49,7 @@ export const drawCover = (doc: jsPDF, opts: GenerateReportOptions): void => {
     [L.labelYear, String(opts.year)],
     [L.labelInterval, `${opts.intervalMinutes} ${L.unitMin}`],
     [L.labelIrradiance, opts.irradianceSource === 'open-meteo' ? L.irradianceOpenMeteo : L.irradianceGeometric],
-    [L.labelPointsPerZone, `${opts.density}×${opts.density} (${opts.density * opts.density} pts/zone)`],
+    [L.labelPointsPerZone, `${opts.density.columns}×${opts.density.rows} (${opts.density.columns * opts.density.rows} pts/zone)`],
     [L.labelThreshold, String(opts.threshold)],
     [L.labelSetupsCompared, String(opts.results.length)],
     [L.labelComputedAt, formatTimestamp(opts.computedAt)],

@@ -91,16 +91,22 @@ function ConfigChangeConfirmDialog({
   );
 }
 
-function DocLink() {
+function DocLinks() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('es') ? 'es' : 'en';
-  const guideUrl = `${import.meta.env.BASE_URL}docs/configuration-guide.${lang}.html`;
-  return (
-    <a href={guideUrl} target="_blank" rel="noopener noreferrer"
-      className="config-first-launch-banner__link">
-      {t('settings.configuration.firstLaunchDocLink')}
-    </a>
-  );
+  const links = [
+    { guide: 'configuration-guide', label: t('settings.configuration.firstLaunchDocLink') },
+    { guide: 'concepts-guide', label: t('settings.configuration.conceptsDocLink') },
+  ];
+  return links.map(({ guide, label }) => (
+    <div key={guide}>
+      <a href={`${import.meta.env.BASE_URL}docs/${guide}.${lang}.html`}
+        target="_blank" rel="noopener noreferrer"
+        className="config-first-launch-banner__link">
+        {label}
+      </a>
+    </div>
+  ));
 }
 
 const applyValidatedConfig = async (
@@ -293,12 +299,12 @@ export function ConfigurationSection() {
         {isFirstLaunch ? (
           <>
             <p>{t('settings.configuration.firstLaunchMessage')}</p>
-            <DocLink />
+            <DocLinks />
           </>
         ) : (
           <>
             <p>{t('settings.configuration.docLinkMessage')}</p>
-            <DocLink />
+            <DocLinks />
           </>
         )}
       </div>

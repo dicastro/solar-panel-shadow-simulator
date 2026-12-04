@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useAppStore, makeDateInTimezone } from '../store/AppStore';
 import { TimeUtils } from '../utils/TimeUtils';
+import { PointGridInput } from './PointGridInput';
 
 const CURRENT_YEAR = dayjs().year();
 const ALL_TIMEZONES = TimeUtils.getAllTimezones();
@@ -69,7 +70,7 @@ export function RenderControls({ offsetTop }: RenderControlsProps) {
   const instantPower = instantProductionResult?.power ?? 0;
   const allPanels = activeSetup?.panelArrays.flatMap(pa => pa.panels) ?? [];
   const theoreticalPeak = allPanels.reduce((sum, p) => sum + p.peakPower / 1000, 0);
-  const maxPointsPerZone = renderDensity * renderDensity;
+  const maxPointsPerZone = renderDensity.columns * renderDensity.rows;
 
   const panelClass = `controls-panel render-controls${offsetTop ? ' controls-panel--offset-top' : ''}`;
 
@@ -163,13 +164,7 @@ export function RenderControls({ offsetTop }: RenderControlsProps) {
 
       <div className="control-row">
         <label>{t('renderControls.pointsPerZone')}:</label>
-        <input
-          type="number"
-          value={renderDensity}
-          min={2}
-          max={16}
-          onChange={e => setRenderDensity(Number(e.target.value))}
-        />
+        <PointGridInput value={renderDensity} onChange={setRenderDensity} />
       </div>
 
       <div className="control-row checkbox-row">

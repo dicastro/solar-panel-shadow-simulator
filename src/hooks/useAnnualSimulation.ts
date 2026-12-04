@@ -21,6 +21,7 @@ import { PanelMeshFactory } from '../factory/PanelMeshFactory';
 import { createIrradianceProvider } from '../irradiance/IrradianceProvider';
 import { appEvents } from '../events/AppEvents';
 import { Config } from '../types/config';
+import { Grid } from '../types/geometry';
 
 /**
  * Module-level stop flag. Activated synchronously by stopSimulation() in the
@@ -36,16 +37,10 @@ const maxWorkers = (): number =>
 const isNotPanelFrame = (mesh: THREE.Mesh): boolean =>
   mesh.userData.isPanelFrame !== true;
 
-const meanInclinationRad = (setup: PanelSetup): number => {
-  const allPanels = setup.panelArrays.flatMap(pa => pa.panels);
-  if (allPanels.length === 0) return 0;
-  return allPanels.reduce((acc, p) => acc + p.worldRotation.x, 0) / allPanels.length;
-};
-
 const buildPayload = (
   setup: PanelSetup,
   site: Site,
-  density: number,
+  density: Grid,
   threshold: number,
   intervalMinutes: number,
   year: number,
@@ -66,7 +61,6 @@ const buildPayload = (
   ];
 
   const systemLoss: SystemLossParams = {
-    inverterEfficiency: site.inverterEfficiency,
     wiringLoss: site.wiringLoss,
     groundAlbedo: site.groundAlbedo,
   };
@@ -94,8 +88,8 @@ const buildPayload = (
       threshold,
       meshes,
       panels,
-      panelInclinationRad: meanInclinationRad(setup),
       systemLoss,
+      inverter: setup.inverter,
       weatherData: workerWeatherData,
     },
     transferables,
@@ -125,7 +119,7 @@ export function useAnnualSimulation() {
     setups: PanelSetup[],
     site: Site,
     config: Config,
-    density: number,
+    density: Grid,
     threshold: number,
     intervalMinutes: number,
     year: number,

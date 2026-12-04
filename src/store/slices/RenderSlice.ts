@@ -5,6 +5,7 @@ import { SunState, InstantProductionResult } from '../../types/simulation';
 import { PanelSetupFactory } from '../../factory/PanelSetupFactory';
 import { SolarEngine } from '../../engine/SolarEngine';
 import { TimeUtils } from '../../utils/TimeUtils';
+import { Grid } from '../../types/geometry';
 
 const CURRENT_YEAR = dayjs().year();
 
@@ -45,7 +46,8 @@ export const makeDateInTimezone = (
 interface CrossSliceRead {
   config: Config | null;
   site: Site | null;
-  renderDensity: number;
+  renderDensity: Grid;
+  renderThreshold: number;
   activeSetup: PanelSetup | null;
   date: Dayjs;
 }
@@ -60,7 +62,7 @@ export interface RenderState {
   /** Controls point sphere visibility in the 3D view only. */
   showPoints: boolean;
   /** Sample point density for the 3D view and instant production readout. */
-  renderDensity: number;
+  renderDensity: Grid;
   /** Shadow zone threshold for the 3D view and instant production readout. */
   renderThreshold: number;
   /** Result of the last instant production calculation for the current time step. */
@@ -69,7 +71,7 @@ export interface RenderState {
 
 export interface RenderActions {
   /** Initialises the active setup, date, timezone, and sun from a loaded config. */
-  initRender: (config: Config, site: Site, density: number) => void;
+  initRender: (config: Config, site: Site, density: Grid) => void;
   setActiveSetupIndex: (index: number) => void;
   setTimezone: (timezone: string) => void;
   setDate: (date: Dayjs) => void;
@@ -77,7 +79,7 @@ export interface RenderActions {
   setIsPlaying: (playing: boolean) => void;
   tickHour: () => void;
   setShowPoints: (show: boolean) => void;
-  setRenderDensity: (density: number) => void;
+  setRenderDensity: (density: Grid) => void;
   setRenderThreshold: (threshold: number) => void;
   setInstantProductionResult: (result: InstantProductionResult) => void;
 }
@@ -108,7 +110,7 @@ export const createRenderSlice = (
   isPlaying: false,
   sun: null,
   showPoints: false,
-  renderDensity: 4,
+  renderDensity: { columns: 2, rows: 12 },
   renderThreshold: 1,
   instantProductionResult: null,
 
@@ -162,10 +164,14 @@ export const createRenderSlice = (
   setShowPoints: (showPoints) => set({ showPoints }),
 
   setRenderDensity: (renderDensity) => {
-    const { activeSetup } = get();
+    const { activeSetup, renderThreshold } = get();
     if (!activeSetup) return;
     const rebuilt = PanelSetupFactory.rebuildSamplePoints(activeSetup, renderDensity);
-    set({ renderDensity, activeSetup: rebuilt });
+    set({
+      renderDensity,
+      renderThreshold: Math.min(renderThreshold, renderDensity.columns * renderDensity.rows),
+      activeSetup: rebuilt,
+    });
   },
 
   setRenderThreshold: (renderThreshold) => set({ renderThreshold }),

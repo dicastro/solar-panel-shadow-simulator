@@ -65,6 +65,10 @@
   <h1>Guía de la vista 3D</h1>
   <p>Esta guía explica cómo usar la vista 3D interactiva para analizar sombras en cualquier momento del año, entender la estimación de producción instantánea y utilizarla para interpretar los resultados de la simulación anual.</p>
 
+  <div class="note">
+    <p>Si las zonas, los diodos de bypass, los strings o el MPPT son nuevos para ti, empieza por la <a href="concepts-guide.es.html">guía de conceptos</a>.</p>
+  </div>
+
   <div class="toc">
     <h2>Contenido</h2>
     <ol>
@@ -131,54 +135,478 @@
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="sample-points">3. Puntos de muestreo y visualización de sombras</h2>
 
-  <p>Activa <strong>Visualizar puntos</strong> para mostrar la cuadrícula NxN de puntos en cada zona de cada panel. Cada punto es una pequeña esfera coloreada según su estado de sombra:</p>
+  <p>Cada panel muestra sus zonas, identificadas con una letra y un número (<code>A1</code>, <code>A2</code>, <code>B1</code>…). Las zonas en sombra se vuelven <strong>grises</strong>.</p>
 
-  <div class="figure-row">
-    <div class="figure">
-      <svg viewBox="0 0 200 180" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="30" y="20" width="140" height="140" rx="4" fill="#121e36" stroke="#4caf50" stroke-width="2"/>
-        <line x1="30" y1="90" x2="170" y2="90" stroke="#4caf50" stroke-width="1" stroke-dasharray="4,3"/>
-        <circle cx="64" cy="44" r="6" fill="#ccff00"/><circle cx="100" cy="44" r="6" fill="#ccff00"/><circle cx="136" cy="44" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="70" r="6" fill="#ccff00"/><circle cx="100" cy="70" r="6" fill="#ccff00"/><circle cx="136" cy="70" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="110" r="6" fill="#ccff00"/><circle cx="100" cy="110" r="6" fill="#ccff00"/><circle cx="136" cy="110" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="136" r="6" fill="#ccff00"/><circle cx="100" cy="136" r="6" fill="#ccff00"/><circle cx="136" cy="136" r="6" fill="#ccff00"/>
-        <text x="100" y="170" text-anchor="middle" font-size="11" fill="#4caf50">Sin sombra — sol directo</text>
-      </svg>
-      <p class="svg-caption">Puntos amarillo-verde: sin sombra</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 200 180" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="30" y="20" width="140" height="140" rx="4" fill="#121e36" stroke="#4caf50" stroke-width="2"/>
-        <line x1="30" y1="90" x2="170" y2="90" stroke="#4caf50" stroke-width="1" stroke-dasharray="4,3"/>
-        <circle cx="64" cy="44" r="6" fill="#ff4444"/><circle cx="100" cy="44" r="6" fill="#ff4444"/><circle cx="136" cy="44" r="6" fill="#ff4444"/>
-        <circle cx="64" cy="70" r="6" fill="#ff4444"/><circle cx="100" cy="70" r="6" fill="#ff4444"/><circle cx="136" cy="70" r="6" fill="#ff4444"/>
-        <circle cx="64" cy="110" r="6" fill="#ccff00"/><circle cx="100" cy="110" r="6" fill="#ccff00"/><circle cx="136" cy="110" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="136" r="6" fill="#ccff00"/><circle cx="100" cy="136" r="6" fill="#ccff00"/><circle cx="136" cy="136" r="6" fill="#ccff00"/>
-        <text x="100" y="170" text-anchor="middle" font-size="11" fill="#ff4444">Zona 0 en sombra</text>
-      </svg>
-      <p class="svg-caption">Puntos rojos: en sombra — diodo de bypass activo</p>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 200 180" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <rect x="30" y="20" width="140" height="140" rx="4" fill="#121e36" stroke="#4caf50" stroke-width="2"/>
-        <line x1="30" y1="90" x2="170" y2="90" stroke="#4caf50" stroke-width="1" stroke-dasharray="4,3"/>
-        <circle cx="64" cy="44" r="6" fill="#ff4444"/><circle cx="100" cy="44" r="6" fill="#ff4444"/>
-        <circle cx="136" cy="44" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="70" r="6" fill="#ccff00"/><circle cx="100" cy="70" r="6" fill="#ccff00"/><circle cx="136" cy="70" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="110" r="6" fill="#ccff00"/><circle cx="100" cy="110" r="6" fill="#ccff00"/><circle cx="136" cy="110" r="6" fill="#ccff00"/>
-        <circle cx="64" cy="136" r="6" fill="#ccff00"/><circle cx="100" cy="136" r="6" fill="#ccff00"/><circle cx="136" cy="136" r="6" fill="#ccff00"/>
-        <text x="100" y="170" text-anchor="middle" font-size="11" fill="#888">Sombra parcial zona 0</text>
-      </svg>
-      <p class="svg-caption">Mixto: la sombra cruza el límite de zona (el umbral decide)</p>
-    </div>
+  <p>Activa <strong>Visualizar puntos</strong> para ver los puntos con los que se detecta la sombra. Los puntos al sol son <strong>amarillos</strong> y los que están en sombra, <strong>rosas</strong>:</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 600 236" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:600px;display:block;margin:0 auto">
+      <text x="100" y="16" text-anchor="middle" font-size="12" fill="#2e7d32" font-weight="bold">Sin sombra</text>
+      <rect x="49" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="56.7" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="49" y="129" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="56.7" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="56.7" cy="223.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="74" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="83.7" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="91.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="83.7" y="129" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="91.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="91.3" cy="223.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="108.7" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="118.3" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="126" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="118.3" y="129" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="126" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="126" cy="223.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="143.3" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="48" y="28" width="104" height="200" fill="none" stroke="#555" stroke-width="1.5"/>
+      <text x="300" y="16" text-anchor="middle" font-size="12" fill="#2e7d32" font-weight="bold">Borde de abajo en sombra</text>
+      <rect x="249" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="256.7" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="249" y="129" width="32.7" height="98" fill="#9ea6b3" />
+      <circle cx="256.7" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="256.7" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="256.7" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="274" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="274" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="274" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <rect x="283.7" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="291.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="283.7" y="129" width="32.7" height="98" fill="#9ea6b3" />
+      <circle cx="291.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="291.3" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="291.3" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="308.7" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="308.7" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="308.7" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <rect x="318.3" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="326" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="318.3" y="129" width="32.7" height="98" fill="#9ea6b3" />
+      <circle cx="326" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="326" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="326" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="343.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="343.3" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="343.3" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <rect x="248" y="28" width="104" height="200" fill="none" stroke="#555" stroke-width="1.5"/>
+      <text x="500" y="16" text-anchor="middle" font-size="12" fill="#2e7d32" font-weight="bold">Un lado en sombra</text>
+      <rect x="449" y="29" width="32.7" height="98" fill="#9ea6b3" />
+      <circle cx="456.7" cy="32.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="40.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="48.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="57.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="65.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="73.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="82.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="90.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="98.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="107.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="115.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="123.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="474" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="449" y="129" width="32.7" height="98" fill="#9ea6b3" />
+      <circle cx="456.7" cy="132.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="140.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="148.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="157.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="165.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="173.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="182.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="190.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="198.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="207.2" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="215.5" r="2.4" fill="#ff5ce1"/>
+      <circle cx="456.7" cy="223.8" r="2.4" fill="#ff5ce1"/>
+      <circle cx="474" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="474" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="483.7" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="491.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="483.7" y="129" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="491.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="491.3" cy="223.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="508.7" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="518.3" y="29" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="526" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="123.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="32.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="40.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="48.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="57.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="65.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="73.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="82.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="90.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="98.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="107.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="115.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="123.8" r="2.4" fill="#ffe600"/>
+      <rect x="518.3" y="129" width="32.7" height="98" fill="#1a3a6d" />
+      <circle cx="526" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="526" cy="223.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="132.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="140.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="148.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="157.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="165.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="173.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="182.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="190.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="198.8" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="207.2" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="215.5" r="2.4" fill="#ffe600"/>
+      <circle cx="543.3" cy="223.8" r="2.4" fill="#ffe600"/>
+      <rect x="448" y="28" width="104" height="200" fill="none" stroke="#555" stroke-width="1.5"/>
+    </svg>
+    <p class="svg-caption">Con umbral 1, basta un punto en sombra para que toda la zona se vuelva gris</p>
   </div>
 
-  <p>Los puntos de muestreo que se ven en la vista 3D son exactamente los mismos que usa la simulación anual. Activar <strong>Visualizar puntos</strong> permite verificar que las sombras se detectan donde se espera y que la densidad de puntos es suficiente para resolver sombras finas con precisión.</p>
+  <p><strong>Puntos por zona</strong> define cuántos puntos tiene cada zona a lo ancho y a lo largo del panel. La <a href="simulation-guide.es.html#sample-points">guía de la simulación anual</a> explica cómo elegirlos. Para ver exactamente los puntos que usa la simulación, pon los mismos valores en ambas.</p>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="threshold">4. Umbral de sombra de zona</h2>
 
-  <p>El <strong>Umbral sombra zona</strong> en los controles de renderizado funciona de forma idéntica al umbral de la simulación anual — define cuántos puntos de muestreo deben estar en sombra para que toda la zona se considere bloqueada. Modificarlo en la vista 3D actualiza la estimación de producción instantánea al momento, de forma que puedes ver su efecto sin ejecutar una simulación completa.</p>
+  <p>El <strong>Umbral sombra zona</strong> en los controles de renderizado funciona de forma idéntica al umbral de la simulación anual — define cuántos puntos de muestreo deben estar en sombra para que se considere que toda la zona está en sombra. Modificarlo en la vista 3D actualiza la estimación de producción instantánea al momento, de forma que puedes ver su efecto sin ejecutar una simulación completa.</p>
 
   <p>El valor del umbral en los controles de renderizado es independiente del umbral usado para la simulación anual. Cada uno tiene su propio ajuste.</p>
 
@@ -187,19 +615,22 @@
 
   <p>El valor <strong>Producción estimada instante</strong> en la parte inferior del panel de control muestra la potencia (en kW) que produciría la configuración seleccionada en la fecha y hora actuales, en base a las sombras visibles y la posición del sol.</p>
 
-  <p>El <strong>Pico teórico</strong> es la producción máxima posible — la potencia pico total de todos los paneles (en kW) multiplicada por el coseno del ángulo entre la dirección del sol y la normal del panel. Representa la producción si no existiese ninguna sombra.</p>
+  <p>El <strong>Pico teórico</strong> es la producción máxima posible — la potencia pico total de todos los paneles (en kW). Solo se alcanzaría con el sol de frente a los paneles y sin sombras.</p>
 
   <div class="warn">
-    <p><strong>Esta es una estimación geométrica, no una predicción ajustada por meteorología.</strong> La estimación instantánea asume siempre irradiancia de cielo despejado de 1000 W/m² (Condiciones de Test Estándar). No tiene en cuenta nubes, niebla, humedad ni temperatura. En un día nublado la producción real sería mucho menor. Usa la simulación anual con datos de Open-Meteo para estimaciones de energía realistas.</p>
+    <p><strong>Esta es una estimación geométrica, no una predicción ajustada por meteorología.</strong> La estimación instantánea asume siempre irradiancia directa de cielo despejado de 1000 W/m² (Condiciones de Test Estándar). No tiene en cuenta nubes, niebla, humedad ni temperatura. En un día nublado la producción real sería mucho menor. Usa la simulación anual con datos de Open-Meteo para estimaciones de energía realistas.</p>
   </div>
 
   <h3>Qué incluye el cálculo</h3>
   <p>Pese a ser geométrica, la estimación instantánea modela correctamente:</p>
   <ul>
-    <li><strong>Diodos de bypass</strong>: las zonas en sombra quedan cortocircuitadas y contribuyen cero potencia.</li>
-    <li><strong>Desajuste de string</strong>: los paneles conectados en serie comparten la misma corriente; el panel menos eficiente del string limita a todos los demás (salvo que lleve optimizador).</li>
-    <li><strong>Optimizadores CC</strong>: los paneles con optimizador se tratan de forma independiente — no se les aplica penalización por desajuste de string.</li>
+    <li><strong>Ángulo del sol</strong>: cuanto menos de frente da el sol a un panel, menos produce.</li>
+    <li><strong>Diodos de bypass y medias células</strong>: una zona en sombra reduce o anula la producción de su columna, no la de todo el panel.</li>
+    <li><strong>Strings e inversor</strong>: los paneles sin optimizador comparten la misma corriente, la que da más potencia en total.</li>
+    <li><strong>Optimizadores</strong>: los paneles que lo llevan trabajan con su mejor corriente.</li>
   </ul>
+
+  <p>No incluye la luz difusa, así que un panel completamente en sombra aquí no produce nada, mientras que en la simulación anual produce un poco. Tampoco incluye las pérdidas del inversor y del cableado. La <a href="concepts-guide.es.html">guía de conceptos</a> explica todos estos términos.</p>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <h2 id="debug-use-case">6. Usar la vista 3D para entender los resultados de la simulación</h2>
@@ -211,7 +642,7 @@
     <li>Cambias a la vista 3D. Activas <strong>Visualizar puntos</strong>.</li>
     <li>Usas el selector de configuración para cambiar entre los dos setups manteniendo fija la fecha y hora.</li>
     <li>Navegas a agosto y recorres las horas de la tarde (14h, 15h, 16h…) con el botón <span class="kbd">+1H</span>.</li>
-    <li>Observas qué zonas se ponen en rojo — puedes ver directamente que el array oeste queda en la sombra del depósito de agua a partir de las 15h, cosa que la otra disposición evita.</li>
+    <li>Observas qué zonas se vuelven grises — puedes ver directamente que el array oeste queda en la sombra del depósito de agua a partir de las 15h, cosa que la otra disposición evita.</li>
   </ol>
 
   <p>Esto permite trazar cualquier diferencia de producción hasta una fuente de sombra concreta, una ventana temporal específica y un panel o zona determinados — sin necesidad de ejecutar otra simulación.</p>

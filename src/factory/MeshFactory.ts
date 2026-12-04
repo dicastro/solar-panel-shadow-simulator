@@ -57,7 +57,6 @@ export const MeshFactory = {
 
         for (const obj of liveMeshes) {
           const result = ThreeUtils.serializeMesh(obj);
-          if (!result) continue;
           meshes.push(result.mesh);
           transferables.push(...result.transferables);
         }

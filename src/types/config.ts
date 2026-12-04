@@ -1,4 +1,5 @@
-export type ZonesDisposition = 'vertical' | 'horizontal';
+import { Grid } from './geometry';
+
 export type PanelOrientation = 'portrait' | 'landscape';
 
 export type RailingShapeSquare = {
@@ -125,6 +126,24 @@ export interface WallSettingsConfiguration {
   readonly override?: WallOverrideConfiguration;
 }
 
+/**
+ * How the inverter looks for the voltage at which a string delivers most power.
+ * With 'optimistic' it always finds the best one, even in partial shade.
+ */
+export type MpptStrategy = 'optimistic';
+
+export interface InverterConfiguration {
+  /** DC/AC efficiency (0–1). Defaults to 0.97. */
+  readonly efficiency?: number;
+  /** Defaults to 'optimistic'. */
+  readonly mppt?: MpptStrategy;
+  /**
+   * Minimum and maximum string voltage (V) the MPPT can work with, from the
+   * inverter's datasheet. No limits apply when omitted.
+   */
+  readonly mpptVoltageRange?: [number, number];
+}
+
 export interface InstallationConfiguration {
   readonly location: LocationConfiguration;
   /**
@@ -159,12 +178,8 @@ export interface InstallationConfiguration {
    * Defaults to 0.20 when omitted.
    */
   readonly groundAlbedo?: number;
-  /**
-   * Rated efficiency of the DC/AC inverter (dimensionless, 0–1).
-   * Applied as a multiplier to the DC power output of each time step.
-   * Typical modern string inverters: 0.96–0.98. Defaults to 0.97 when omitted.
-   */
-  readonly inverterEfficiency?: number;
+  /** Inverter used by every setup that does not define its own. */
+  readonly inverter?: InverterConfiguration;
   /**
    * Fraction of DC power lost in wiring between panels and inverter
    * (dimensionless, 0–1). Applied as an additional loss factor on top of
@@ -183,8 +198,14 @@ export interface PanelDefinition {
   readonly width: number;
   readonly height: number;
   readonly peakPower: number;
-  readonly zones: number;
-  readonly zonesDisposition: ZonesDisposition;
+  /**
+   * Zones of the panel in upright position. Each column has its own bypass diode
+   * and all columns are connected in series. The rows of a column are connected
+   * in parallel: 1 for full-cell panels, 2 for half-cut panels.
+   */
+  readonly zones: Grid;
+  /** Voltage (V) at maximum power, from the panel's datasheet (Vmp). */
+  readonly maxPowerVoltage: number;
   readonly hasOptimizer: boolean;
   readonly string: string;
   /**
@@ -225,8 +246,8 @@ export interface PanelArrayConfiguration {
   readonly width?: number;
   readonly height?: number;
   readonly peakPower?: number;
-  readonly zones?: number;
-  readonly zonesDisposition?: ZonesDisposition;
+  readonly zones?: Grid;
+  readonly maxPowerVoltage?: number;
   readonly hasOptimizer?: boolean;
   readonly string?: string;
   readonly temperatureCoefficient?: number;
@@ -254,6 +275,8 @@ export interface PanelArraySettings {
 
 export interface PanelSetupConfiguration {
   readonly label: string;
+  /** Overrides the fields of the site's inverter for this setup. */
+  readonly inverter?: InverterConfiguration;
   readonly panelDefaults: PanelDefinition;
   readonly arrays: PanelArrayConfiguration[];
   /**
@@ -262,19 +285,6 @@ export interface PanelSetupConfiguration {
    * Multiple entries can target different panels within the same setup.
    */
   readonly arraysSettings?: PanelArraySettings[];
-  /**
-   * Setup-level override for the panel temperature coefficient (per °C).
-   * When provided, takes precedence over the value in panelDefaults for all
-   * panels in this setup. Useful when comparing setups with panels of
-   * different technologies or generations.
-   */
-  readonly temperatureCoefficient?: number;
-  /**
-   * Setup-level override for the panel NOCT (°C).
-   * When provided, takes precedence over the value in panelDefaults for all
-   * panels in this setup.
-   */
-  readonly noct?: number;
 }
 
 export interface Config {

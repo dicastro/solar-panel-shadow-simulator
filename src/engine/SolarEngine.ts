@@ -1,20 +1,12 @@
 import SunCalc from 'suncalc';
 import * as THREE from 'three';
 import { InstantProductionResult, SunState } from '../types/simulation';
-import { Vector3 } from '../types/geometry';
-import { SolarPanel } from '../types/installation';
+import { Grid, Vector3 } from '../types/geometry';
+import { Inverter, SamplePoint, SolarPanel } from '../types/installation';
 import { ShadowMap } from '../hooks/useShadowSampler';
 import { SolarPanelConverter } from '../converter/SolarPanelConverter';
-
-/**
- * Represents a panel's contribution within a string for mismatch calculation.
- */
-export interface StringPanelEntry {
-  panelIdx: number;
-  basePower: number;
-  power: number;
-  hasOptimizer: boolean;
-}
+import { StringEngine } from './StringEngine';
+import { PanelZoneUtils } from '../utils/PanelZoneUtils';
 
 export const SolarEngine = {
   calculateSunState: (date: Date, lat: number, lon: number): SunState => {
@@ -42,130 +34,59 @@ export const SolarEngine = {
   },
 
   /**
-   * Calculates the output power of a single panel based on its shaded zones.
-   *
-   * Without an optimizer, bypass diodes activate for shaded zones and a 10%
-   * mismatch penalty is applied to the remaining output, modelling the voltage
-   * mismatch that occurs when some diodes are active and the remaining cells must
-   * operate at a sub-optimal voltage.
-   *
-   * With an optimizer, loss is purely proportional to the fraction of shaded zones
-   * because the optimizer isolates the panel's operating point from the string.
+   * Determines which zones of a panel are shaded. A zone is shaded when at least
+   * `threshold` of its sample points are.
    */
-  calculatePanelOutput: (
-    basePower: number,
-    shadedZones: boolean[],
-    hasOptimizer: boolean
-  ): number => {
-    const zonesCount = shadedZones.length;
-    const shadedCount = shadedZones.filter(z => z).length;
-
-    if (shadedCount === 0) return basePower;
-    if (shadedCount === zonesCount) return 0;
-
-    const efficiency = (zonesCount - shadedCount) / zonesCount;
-    return hasOptimizer ? basePower * efficiency : basePower * efficiency * 0.9;
-  },
-
-  /**
-   * Applies string mismatch constraints to an array of per-panel power values.
-   *
-   * For strings without any optimizer, all panels are limited to the efficiency
-   * of the least-efficient panel (series current constraint). Strings where at
-   * least one panel has an optimizer treat every panel as independent.
-   */
-  applyStringMismatch: (
-    stringGroups: Map<string, StringPanelEntry[]>,
-    totalPanels: number,
-  ): number[] => {
-    const results = new Array<number>(totalPanels).fill(0);
-
-    stringGroups.forEach(group => {
-      const hasAnyOptimizer = group.some(p => p.hasOptimizer);
-      if (hasAnyOptimizer) {
-        group.forEach(p => { results[p.panelIdx] = p.power; });
-      } else {
-        const worstEfficiency = Math.min(
-          ...group.map(p => p.basePower > 0 ? p.power / p.basePower : 1),
-        );
-        group.forEach(p => { results[p.panelIdx] = p.basePower * worstEfficiency; });
-      }
-    });
-
-    return results;
-  },
-
-  /**
-   * Determines whether a zone is shaded based on how many of its sample points
-   * are shaded. The zone is considered shaded when the shaded point count reaches
-   * or exceeds `threshold`.
-   */
-  isZoneShaded: (
-    panelId: string,
-    zoneIndex: number,
-    density: number,
+  computeShadedZones: (
+    zones: Grid,
+    samplePoints: readonly SamplePoint[],
     shadowMap: ShadowMap,
     threshold: number,
-  ): boolean => {
-    let shadedCount = 0;
-    for (let row = 0; row < density; row++) {
-      for (let col = 0; col < density; col++) {
-        if (shadowMap.get(`${panelId}-z${zoneIndex}-r${row}-c${col}`)) shadedCount++;
-      }
-    }
-    return shadedCount >= threshold;
+  ): boolean[] => {
+    const shadedCounts = new Array<number>(PanelZoneUtils.count(zones)).fill(0);
+    samplePoints.forEach(sp => {
+      if (shadowMap.get(sp.id)) shadedCounts[sp.zoneIndex]++;
+    });
+    return shadedCounts.map(count => count >= threshold);
   },
 
   /**
    * Calculates instantaneous production across all panels for a given sun state
    * and shadow map.
    *
-   * Panels are grouped by string. Strings where no panel has an optimizer apply
-   * a bottleneck effect: all panels in the string are limited to the efficiency
-   * of the least-efficient panel (series current constraint). Strings where at
-   * least one panel has an optimizer treat every panel as independent.
-   *
    * The panel normal is derived via SolarPanelConverter.toWorldNormal, which is
    * the single canonical source for that transformation.
    */
   calculateInstantProduction: (
     panels: readonly SolarPanel[],
+    inverter: Inverter,
     sun: SunState,
     shadowMap: ShadowMap,
-    density: number,
     threshold: number,
   ): InstantProductionResult => {
     if (!sun.isDaylight) {
       return { power: 0 };
     }
 
-    const panelResults = panels.map((panel, idx) => {
+    const stringPanels = panels.map(panel => {
       const normal = SolarPanelConverter.toWorldNormal(panel);
       const incidenceFactor = SolarEngine.calculateIncidenceFactor(sun.direction, normal);
-      const basePower = (panel.peakPower / 1000) * incidenceFactor;
 
-      const shadedZones = Array.from({ length: panel.zones }, (_, zIdx) =>
-        SolarEngine.isZoneShaded(panel.id, zIdx, density, shadowMap, threshold)
+      const shadedZones = SolarEngine.computeShadedZones(
+        panel.zones, panel.samplePoints, shadowMap, threshold,
       );
 
       return {
-        panelIdx: idx,
         string: panel.string,
-        power: SolarEngine.calculatePanelOutput(basePower, shadedZones, panel.hasOptimizer),
-        peakKw: basePower,
         hasOptimizer: panel.hasOptimizer,
+        diodeGroups: StringEngine.toDiodeGroups(
+          panel, { direct: incidenceFactor, diffuse: 0 }, shadedZones,
+        ),
       };
     });
 
-    const stringGroups = new Map<string, StringPanelEntry[]>();
-    panelResults.forEach(p => {
-      const group = stringGroups.get(p.string) ?? [];
-      group.push({ panelIdx: p.panelIdx, basePower: p.peakKw, power: p.power, hasOptimizer: p.hasOptimizer });
-      stringGroups.set(p.string, group);
-    });
-
-    const stepPowers = SolarEngine.applyStringMismatch(stringGroups, panels.length);
-    const totalPower = stepPowers.reduce((sum, p) => sum + p, 0);
+    const totalPower = StringEngine.calculatePanelPowers(stringPanels, inverter)
+      .reduce((sum, power) => sum + power, 0);
 
     return { power: totalPower };
   },

@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { IrradianceSource, SetupSimulationProgress } from '../../types/simulation';
 import { simulationStopFlag } from '../../hooks/useAnnualSimulation';
+import { Grid } from '../../types/geometry';
 
 const CURRENT_YEAR = dayjs().year();
 const PAST_YEARS_AVAILABLE = 5;
@@ -27,7 +28,7 @@ export const availableIntervals = (source: IrradianceSource): SimulationInterval
 export type SimulationInterval = 15 | 30 | 60;
 
 export interface SimulationState {
-  simulationDensity: number;
+  simulationDensity: Grid;
   simulationThreshold: number;
   simulationInterval: SimulationInterval;
   simulationYear: number;
@@ -38,7 +39,7 @@ export interface SimulationState {
 }
 
 export interface SimulationActions {
-  setSimulationDensity: (density: number) => void;
+  setSimulationDensity: (density: Grid) => void;
   setSimulationThreshold: (threshold: number) => void;
   setSimulationInterval: (interval: SimulationInterval) => void;
   setSimulationYear: (year: number) => void;
@@ -60,7 +61,7 @@ export const createSimulationSlice = (
       | ((partial: SimulationSlice) => Partial<SimulationSlice>)
   ) => void,
 ): SimulationSlice => ({
-  simulationDensity: 4,
+  simulationDensity: { columns: 2, rows: 12 },
   simulationThreshold: 1,
   simulationInterval: 60,
   simulationYear: CURRENT_YEAR,
@@ -69,7 +70,14 @@ export const createSimulationSlice = (
   activeProgress: new Map(),
   pendingSetups: 0,
 
-  setSimulationDensity: (simulationDensity) => set({ simulationDensity }),
+  setSimulationDensity: (simulationDensity) =>
+    set((state) => ({
+      simulationDensity,
+      simulationThreshold: Math.min(
+        state.simulationThreshold,
+        simulationDensity.columns * simulationDensity.rows,
+      ),
+    })),
   setSimulationThreshold: (simulationThreshold) => set({ simulationThreshold }),
   setSimulationInterval: (simulationInterval) => set({ simulationInterval }),
   setSimulationYear: (simulationYear) => set({ simulationYear }),

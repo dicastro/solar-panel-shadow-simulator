@@ -1,5 +1,6 @@
-import { Vector3, Euler3 } from './geometry';
-import { PanelOrientation, ZonesDisposition } from './config';
+import { Grid, Vector3, Euler3 } from './geometry';
+import { PanelOrientation } from './config';
+import { Inverter } from './installation';
 
 export interface SunState {
   readonly altitude: number;
@@ -36,7 +37,7 @@ export interface SimulationCacheKey {
   readonly year: number;
   readonly intervalMinutes: number;
   readonly irradianceSource: IrradianceSource;
-  readonly density: number;
+  readonly density: Grid;
   readonly threshold: number;
 }
 
@@ -67,8 +68,7 @@ export interface PanelAnnualData {
   readonly orientation: PanelOrientation;
   readonly actualWidth: number;
   readonly actualHeight: number;
-  readonly zones: number;
-  readonly zonesDisposition: ZonesDisposition;
+  readonly zones: Grid;
   readonly string: string;
   readonly stringColorIndex: number;
   /**
@@ -117,7 +117,7 @@ export interface SimulationRunResult {
   readonly year: number;
   readonly intervalMinutes: number;
   readonly irradianceSource: IrradianceSource;
-  readonly density: number;
+  readonly density: Grid;
   readonly threshold: number;
   readonly setups: readonly SimulationSetupResult[];
 }
@@ -130,7 +130,6 @@ export interface SimulationRunResult {
 export interface SerializedMesh {
   readonly positions: Float32Array;
   readonly indices: Uint32Array;
-  readonly serializedBvh: ReturnType<typeof import('three-mesh-bvh').MeshBVH['serialize']>;
   readonly worldMatrix: Float32Array;
 }
 
@@ -154,8 +153,8 @@ export interface SimulationPanelData {
   readonly row: number;
   readonly col: number;
   readonly peakPower: number;
-  readonly zones: number;
-  readonly zonesDisposition: ZonesDisposition;
+  readonly zones: Grid;
+  readonly maxPowerVoltage: number;
   readonly orientation: PanelOrientation;
   readonly actualWidth: number;
   readonly actualHeight: number;
@@ -175,7 +174,6 @@ export interface SimulationPanelData {
  * System-level loss parameters shared by all panels in a simulation run.
  */
 export interface SystemLossParams {
-  readonly inverterEfficiency: number;
   readonly wiringLoss: number;
   readonly groundAlbedo: number;
 }
@@ -191,12 +189,12 @@ export interface WorkerSimulationPayload {
   readonly latitude: number;
   readonly longitude: number;
   readonly irradianceSource: IrradianceSource;
-  readonly density: number;
+  readonly density: Grid;
   readonly threshold: number;
   readonly meshes: SerializedMesh[];
   readonly panels: SimulationPanelData[];
-  readonly panelInclinationRad: number;
   readonly systemLoss: SystemLossParams;
+  readonly inverter: Inverter;
   readonly weatherData: {
     readonly dni: Float32Array;
     readonly dhi: Float32Array;
